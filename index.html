@@ -692,9 +692,9 @@ function toggleCard(header){
 }
 
 function handleCheck(el,phase){
+  saveState();  // Save immediately on checkbox change
   updateProgress(phase);
   updateStats();
-  saveState();
 }
 
 function updateProgress(phase){
@@ -946,7 +946,17 @@ function loadState(){
   updateStats();
 }
 
-document.addEventListener('input',e=>{if(e.target.classList.contains('notes-area'))saveState();});
+// Save state whenever any textarea (notes) changes - use event delegation
+document.addEventListener('input', function(e) {
+  if (e.target && e.target.classList && e.target.classList.contains('notes-area')) {
+    saveState();
+  }
+});
+
+// Save state before the page unloads (closing, refreshing, etc.)
+window.addEventListener('beforeunload', function() {
+  saveState();
+});
 
 document.addEventListener('DOMContentLoaded',()=>{
   if(targetDomain)document.getElementById('targetDomain').value=targetDomain;
