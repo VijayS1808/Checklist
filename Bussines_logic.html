@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Logic Testing Master Checklist</title>
+<style>
+:root{
+  --bg:#0a0e17; --surface:#111827; --surface2:#1a2236; --surface3:#243056;
+  --border:#2a3a5c; --primary:#00d4aa; --primary-dim:#00997a;
+  --accent:#7c3aed; --accent-light:#a78bfa; --danger:#ef4444; --warning:#f59e0b;
+  --orange:#f97316; --text:#e2e8f0; --text-muted:#8892a5; --text-dim:#5a6478;
+  --shadow:0 4px 24px rgba(0,0,0,.4); --radius:12px; --radius-sm:8px; --radius-xs:6px;
+}
+*{margin:0;padding:0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Inter',sans-serif;background:var(--bg);color:var(--text);padding:20px;min-height:100vh}
+.header{max-width:1400px;margin:0 auto 24px;background:linear-gradient(135deg,var(--surface),#0f1a2e);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;box-shadow:var(--shadow)}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px}
+.header h1{font-size:28px;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.5px}
+.header .subtitle{color:var(--text-muted);font-size:13px;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{padding:8px 18px;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;background:var(--surface2);color:var(--text)}
+.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.btn-primary{background:var(--primary);color:#0a0e17}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.stats-bar{max-width:1400px;margin:0 auto 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;text-align:center}
+.stat-card .num{font-size:26px;font-weight:700;background:linear-gradient(135deg,var(--primary),var(--accent-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-card .label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.layout{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:280px 1fr;gap:20px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.sidebar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;height:fit-content;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto}
+.sidebar h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:14px}
+.cat-nav{display:flex;flex-direction:column;gap:2px}
+.cat-nav a{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-xs);font-size:12.5px;color:var(--text-muted);text-decoration:none;transition:all .15s}
+.cat-nav a:hover{background:var(--surface2);color:var(--text)}
+.cat-nav a.active{background:var(--surface3);color:var(--primary);border-left:3px solid var(--primary)}
+.cat-nav .nav-pct{margin-left:auto;font-size:11px;font-weight:600;color:var(--text-dim)}
+.cat-nav a.active .nav-pct{color:var(--primary)}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--surface3);flex-shrink:0}
+.nav-dot.done{background:var(--primary)}
+.nav-dot.partial{background:var(--warning)}
+.content{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;min-height:400px}
+.section-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.section-header h2{font-size:20px;font-weight:700}
+.section-header .meta{font-size:13px;color:var(--text-muted)}
+.section-progress-bar{width:100%;height:4px;background:var(--surface2);border-radius:2px;margin-top:4px;overflow:hidden}
+.section-progress-bar .fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--primary),var(--accent));transition:width .4s ease}
+.checklist-item{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:var(--radius-xs);transition:background .15s;border-bottom:1px solid rgba(42,58,92,.4)}
+.checklist-item:last-child{border-bottom:none}
+.checklist-item:hover{background:var(--surface2)}
+.checklist-item input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:2px solid var(--border);border-radius:4px;cursor:pointer;flex-shrink:0;margin-top:2px;transition:all .15s;position:relative}
+.checklist-item input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary)}
+.checklist-item input[type="checkbox"]:checked::after{content:'✓';position:absolute;top:-2px;left:2px;font-size:12px;font-weight:700;color:#0a0e17}
+.checklist-item .item-text{flex:1;font-size:14px;line-height:1.5}
+.checklist-item .num-badge{font-size:11px;color:var(--text-dim);background:var(--surface3);padding:1px 7px;border-radius:10px;flex-shrink:0;margin-top:2px}
+.checklist-item.checked .item-text{text-decoration:line-through;color:var(--text-dim)}
+.findings-area{margin-top:28px;padding-top:24px;border-top:1px solid var(--border)}
+.findings-area h3{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.findings-area h3 .count{font-size:13px;color:var(--text-muted);font-weight:400}
+.finding-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px;position:relative}
+.finding-card .finding-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.finding-card .finding-title{font-weight:600;font-size:14px}
+.finding-card .finding-severity{font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;text-transform:uppercase}
+.sev-critical{background:rgba(239,68,68,.2);color:var(--danger)}
+.sev-high{background:rgba(249,115,22,.2);color:var(--orange)}
+.sev-medium{background:rgba(245,158,11,.2);color:var(--warning)}
+.sev-low{background:rgba(137,146,165,.2);color:var(--text-muted)}
+.sev-info{background:rgba(124,58,237,.2);color:var(--accent-light)}
+.finding-card .finding-detail{font-size:13px;color:var(--text-muted)}
+.finding-card .finding-meta{font-size:11px;color:var(--text-dim);margin-top:6px}
+.finding-card .finding-del{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:16px}
+.finding-card .finding-del:hover{color:var(--danger)}
+.target-setup{background:var(--surface2);border-radius:var(--radius-sm);padding:16px;margin-bottom:20px;border:1px solid var(--border)}
+.target-setup .target-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.target-setup input{flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 12px;color:var(--text);font-size:13px}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;max-width:480px;width:90%;box-shadow:var(--shadow)}
+.modal h3{font-size:18px;margin-bottom:16px}
+.modal p{color:var(--text-muted);font-size:14px}
+.modal .modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.hidden{display:none!important}
+.notes{margin-top:20px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;font-size:13px;color:var(--text-muted);line-height:1.6}
+.notes strong{color:var(--primary)}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-top">
+    <div>
+      <h1>🧠 Business Logic Testing Master Checklist</h1>
+      <div class="subtitle">
+        <span>Logic Flaws · Access Control · Payments · Race Conditions · Workflow Bypass</span>
+        <span style="color:var(--text-dim)">·</span>
+        <span id="lastSaved">Saved: --</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-accent" onclick="showTargetModal()">🎯 Set Target</button>
+      <button class="btn btn-outline" onclick="showResetModal()">↺ Reset Progress</button>
+    </div>
+  </div>
+</header>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">Total Checks</div></div>
+  <div class="stat-card"><div class="num" id="statDone">0</div><div class="label">Completed</div></div>
+  <div class="stat-card"><div class="num" id="statPct">0%</div><div class="label">Overall Progress</div></div>
+  <div class="stat-card"><div class="num" id="statFindings">0</div><div class="label">Findings</div></div>
+  <div class="stat-card"><div class="num" id="statCatsDone">0</div><div class="label">Categories Done</div></div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <h3>🧩 Categories</h3>
+    <div class="cat-nav" id="catNav"></div>
+  </nav>
+  <main class="content">
+    <div id="catContent"></div>
+  </main>
+</div>
+
+<!-- TARGET MODAL -->
+<div class="modal-overlay hidden" id="targetModal">
+  <div class="modal">
+    <h3>🎯 Set Target</h3>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input type="text" id="targetInput" placeholder="e.g. example.com" style="flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 12px;color:var(--text);font-size:13px;">
+      <button class="btn btn-primary" onclick="setTarget()">Save</button>
+    </div>
+    <p style="margin-top:12px;">Current target: <strong id="targetDisplay" style="color:var(--primary);">None set</strong></p>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeTargetModal()">Close</button></div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay hidden" id="resetModal">
+  <div class="modal">
+    <h3>⚠️ Reset All Progress?</h3>
+    <p>This clears all checked items, findings, and target info. Cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeResetModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="resetAll()">Yes, Reset Everything</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CATEGORIES — Business Logic Testing (comprehensive)
+// ============================================================
+const CATS = [
+{id:"c1", title:"Authorization & Access Control", items:[
+"Test horizontal privilege escalation (User A accessing User B data)",
+"Test vertical privilege escalation (user to admin)",
+"Check for insecure direct object references (IDOR) via IDs",
+"Test for forced browsing to admin functions",
+"Check parameter tampering to access other accounts (role=admin)",
+"Test for missing authorization checks on API endpoints",
+"Check for function-level access control bypass",
+"Test for JWT claim manipulation (role, admin, isPremium)",
+"Check for mass assignment to privileged fields",
+"Test for path traversal in API endpoints",
+"Check inconsistent authorization across platforms (web vs API vs mobile)",
+"Test for API version bypass (v1 vs v2 auth differences)",
+"Check for feature flag / gate bypass",
+"Test buried or unused endpoints with weaker auth",
+"Check for HTTP method-based auth bypass (GET vs POST)",
+"Test authorization downgrade on error handling",
+"Check for cache-based authorization edge cases",
+"Test for sequential/UUID ID enumeration",
+"Check for object reference in headers or cookies",
+"Test privilege escalation via password reset / account recovery",
+"Check admin panel access via default credentials",
+"Test role metadata manipulation in requests",
+"Check access control on delete/update operations",
+"Test for IDOR via batch/export endpoints",
+"Check authorization on files and message attachments"
+]},
+{id:"c2", title:"Authentication & Session Flaws", items:[
+"Test login brute force without rate limiting",
+"Check for credential stuffing protection",
+"Test account lockout policy weaknesses",
+"Check username/email enumeration on login responses",
+"Test for verbose error messages (user not found vs wrong password)",
+"Test session token entropy and predictability",
+"Check for session fixation on login",
+"Test session timeout and expiry configuration",
+"Check concurrent session handling flaws",
+"Test logout that does not invalidate session server-side",
+"Check JWT algorithm confusion (none, HS256/RS256)",
+"Test JWT weak secret brute force",
+"Check JWT kid header injection",
+"Test for missing token expiry",
+"Check token refresh mechanism misuse",
+"Test remember-me token flaws",
+"Check OAuth state parameter missing",
+"Test redirect_uri validation bypass",
+"Check SSO/SAML relay state flaws",
+"Test cookie attributes (Secure, HttpOnly, SameSite)",
+"Check for login CSRF",
+"Test step-up authentication bypass"
+]},
+{id:"c3", title:"IDOR & Object Reference", items:[
+"Test direct object reference by changing ID in URL",
+"Check integer ID enumeration (1,2,3...)",
+"Test UUID-based IDOR (leaked/predictable UUIDs)",
+"Check IDOR in file download endpoints",
+"Test IDOR in profile/account settings",
+"Check IDOR via API POST/PUT/DELETE",
+"Test object reference in WebSocket messages",
+"Check IDOR via Referer leakage / prefetch",
+"Test IDOR in bulk export / CSV download",
+"Check IDOR via pagination parameters (page=2)",
+"Test IDOR via search autocomplete endpoints",
+"Check IDOR in GraphQL nested object queries",
+"Test IDOR using array/batch parameters",
+"Check mass object access via wildcard filters",
+"Test vertical IDOR (accessing admin-level objects)",
+"Check IDOR in attachment/message/file IDs",
+"Test IDOR in report/invoice generation",
+"Check IDOR via optimistic locking parameters"
+]},
+{id:"c4", title:"Payment & Financial Logic", items:[
+"Test price manipulation in cart/checkout",
+"Check negative quantity handling",
+"Test zero-value / negative payment total",
+"Check currency conversion manipulation",
+"Test discount code abuse (reuse, stacking)",
+"Check coupon stacking vulnerability",
+"Test race condition in payment processing (double-spend)",
+"Check refund abuse and manipulation",
+"Test wallet/credit balance manipulation",
+"Check payment gateway bypass (skip payment step)",
+"Test subscription cancellation bypass",
+"Check free trial abuse (repeat trials)",
+"Test VAT/tax calculation bypass",
+"Check gift card balance manipulation",
+"Test partial payment bypass",
+"Check order total manipulation via API",
+"Test payment status manipulation (callback forging)",
+"Check double-spend in crypto payments",
+"Test shipping cost manipulation",
+"Check price discrepancy web vs API vs mobile",
+"Test integer overflow on payment amounts",
+"Check currency precision/rounding exploit",
+"Test payment amount tampering in webhook",
+"Check failed-then-success payment state confusion",
+"Test checkout flow step skip",
+"Check price capture timing (cart vs confirmation)",
+"Test installment/financing misuse",
+"Check referrer-based discount spoofing",
+"Test withdrawal/cash-out race condition",
+"Check merchant fee split tampering"
+]},
+{id:"c5", title:"Coupons, Discounts & Promotions", items:[
+"Test coupon code brute-force",
+"Check coupon reuse across orders/accounts",
+"Test multiple coupon stacking",
+"Check first-order-only promo spoof",
+"Test minimum-order bypass via gift card combo",
+"Check percentage vs fixed discount confusion",
+"Test discount applied to negative quantity",
+"Check promo eligibility bypass (new-user spoof)",
+"Test promo code replay in API requests",
+"Check expired/one-time code reuse",
+"Test referral promo double-dipping",
+"Check discount exceeding cart value (negative balance)",
+"Test case sensitivity / whitespace tricks in codes",
+"Check coupon applied to excluded items",
+"Test cross-store merchant coupon abuse",
+"Check promo apply after order confirmation"
+]},
+{id:"c6", title:"Wallet, Points & Rewards", items:[
+"Test TOCTOU in balance transfers",
+"Check negative balance creation",
+"Test points/cashback accrual manipulation",
+"Check reward claiming race condition",
+"Test leaderboard score manipulation",
+"Check loyalty points expiry bypass",
+"Test transaction reversal inconsistency",
+"Check cashback double-claim on same transaction",
+"Test wallet top-up validation",
+"Check point conversion rate tampering",
+"Test referral reward duplication",
+"Check achievement/badge exploitation",
+"Test daily reward time manipulation (client clock)",
+"Check A/B test reward farming",
+"Test balance read-after-write consistency",
+"Check points transfer between accounts"
+]},
+{id:"c7", title:"Race Conditions & Concurrency", items:[
+"Test TOCTOU in balance transfers",
+"Check race in coupon redemption",
+"Test race in vote/like submission",
+"Check race in inventory management",
+"Test race in one-time limit actions",
+"Check race in OTP validation",
+"Test race in account creation",
+"Check race in password reset",
+"Test race in fund withdrawal",
+"Check race in points/credit claiming",
+"Test race in email change + reset flows",
+"Check race in file upload + access",
+"Test race in subscription upgrade/downgrade",
+"Check race in cart-to-order conversion",
+"Test race in stock decrement",
+"Check race in quantity increment (double item free)",
+"Test single-threaded limit bypass with parallel requests",
+"Check race in referral reward crediting",
+"Test race in ticket/booking allocation",
+"Check race in feedback/review submission"
+]},
+{id:"c8", title:"Workflow & State Machine Bypass", items:[
+"Test multi-step process bypass",
+"Check step order manipulation (skip/repeat)",
+"Test state validation bypass",
+"Check workflow completion without prerequisites",
+"Test approval workflow bypass",
+"Check document signing flow bypass",
+"Test KYC/verification bypass",
+"Check onboarding flow bypass",
+"Test shopping cart flow manipulation",
+"Check multi-factor approval bypass",
+"Test status change without authorization",
+"Check process rollback after completion",
+"Test order status tampering (pending→shipped)",
+"Check cancellation-after-shipment confusion",
+"Test retry logic abuse (in-flight duplication)",
+"Check idempotency key bypass",
+"Test concurrent cancel+refund state conflict",
+"Check draft→submit→approve chain flaws",
+"Test infinite loop in state transitions",
+"Check callback/notification state injection",
+"Test step replay after completion (re-enter flow)",
+"Check team/user role gates within workflows"
+]},
+{id:"c9", title:"Rate Limiting & Anti-Automation", items:[
+"Test missing rate limit on login",
+"Check IP rotation/header-based limit bypass",
+"Test X-Forwarded-For spoofing to reset limits",
+"Check per-account vs per-IP limit confusion",
+"Test CAPTCHA bypass (replay, OCR, answer leak)",
+"Check throttling bypass via parameter manipulation",
+"Test OTP/SMS bombing",
+"Check search/resource scraping abuse",
+"Test API key rotation limits",
+"Check distributed brute force (vertical/horizontal)",
+"Test rate limit on sensitive endpoints (reset, 2FA)",
+"Check cache-based rate limit bypass",
+"Test rate limit on referral creation",
+"Check registration rate limiting"
+]},
+{id:"c10", title:"Session & State Management", items:[
+"Test session fixation",
+"Check session invalidation on password change",
+"Test session surviving logout",
+"Check session ID entropy/collision",
+"Test predictable session IDs",
+"Check cookie scope and flags misconfiguration",
+"Test session token in URL exposure",
+"Check session data in localStorage via XSS",
+"Test multi-device session revocation",
+"Check remember-me token bypass",
+"Test CSRF on session endpoints",
+"Check session timeout floor manipulation",
+"Test session sharing between tenant contexts",
+"Check session token on logout not revoked globally"
+]},
+{id:"c11", title:"User Enumeration & Account Management", items:[
+"Test signup response differences (email exists)",
+"Check login error message differences",
+"Test password reset email response differences",
+"Check timing-based enumeration",
+"Test email change confirmation races",
+"Check account deletion/recovery bypass",
+"Test username availability API abuse",
+"Check email normalization tricks (+tag, dots)",
+"Test account takeover via email typo-squatting",
+"Check password reset on unverified email",
+"Test OAuth account merging logic flaws",
+"Check orphaned session after email change",
+"Test username squatting/impersonation",
+"Check bulk account creation limits",
+"Test deactivation/activation loopholes"
+]},
+{id:"c12", title:"Data Validation & Integrity", items:[
+"Test integer overflow/underflow in fields",
+"Check date/time manipulation",
+"Test data truncation attacks",
+"Check Unicode abuse (homograph, confusables)",
+"Test null byte injection",
+"Check format string / numeric coercion",
+"Test type confusion (string vs number vs array)",
+"Check deserialization of untrusted data",
+"Test CSV formula injection",
+"Check mass assignment on non-form fields",
+"Test hidden field tampering (price, role, id)",
+"Check server-side derived values not recomputed",
+"Test client-side validation bypass",
+"Check duplicate submission (double entry)",
+"Test input length edge cases",
+"Check encoding confusion (double encoding, UTF-7)",
+"Test object property pollution in JSON payloads",
+"Check default value injection (empty vs null)"
+]},
+{id:"c13", title:"Multi-Tenancy & Data Isolation", items:[
+"Test cross-tenant data leakage",
+"Check tenant ID tampering in URLs",
+"Test org/workspace switch authorization",
+"Check shared resource cross-domain access",
+"Test tenant-scoped API boundary bypass",
+"Check global search across tenants",
+"Test shared caches leaking entries",
+"Check export/notifications cross-tenant leakage",
+"Test SSO tenant confusion",
+"Check subdomain-based tenancy bypass",
+"Test tenant deletion/purge isolation",
+"Check billing isolation between tenants"
+]},
+{id:"c14", title:"E-Commerce & Checkout", items:[
+"Test checkout step skip",
+"Check quantity edge cases (0, negative, huge)",
+"Test stock over-sell",
+"Check cart sharing/replay",
+"Test address validation bypass",
+"Check shipping method tampering",
+"Test duplicate order submission",
+"Check payment-before-stock consistency",
+"Test inventory reservation bypass",
+"Check abandoned-cart discount abuse",
+"Test wishlist privacy IDOR",
+"Check order history enumeration",
+"Test invoice/PDF information disclosure",
+"Check receipt manipulation",
+"Test buy-now-pay-later abuse",
+"Check cross-border price arbitrage",
+"Test cart persistence across sessions",
+"Check discounts applied after payment"
+]},
+{id:"c15", title:"Subscription & Billing", items:[
+"Test plan downgrade keeping premium privileges",
+"Check subscription cancellation bypass",
+"Test free trial extension/repeat",
+"Check billing cycle manipulation",
+"Test proration abuse",
+"Check premium feature gating bypass",
+"Test payment method change auth bypass",
+"Check auto-renewal manipulation",
+"Test invoice generation abuse",
+"Check refund-while-keeping-access race",
+"Test enterprise/team plan trickery",
+"Check usage quota bypass",
+"Test grace period abuse",
+"Check billing country/VAT switching",
+"Test addon/seat allocation manipulation"
+]},
+{id:"c16", title:"Referral, Invite & Social", items:[
+"Test referral reward self-referral",
+"Check invite loop generation",
+"Test referral abuse via fake accounts",
+"Check invite code brute-force",
+"Test social actions without rate limits (follow spam)",
+"Check review/rating self-manipulation",
+"Test comment/flag bypass",
+"Check like/vote farming via automation",
+"Test read-receipt spoofing",
+"Check friend-invite privacy leak",
+"Test group/channel membership bypass",
+"Check content moderation bypass (duplicate reports)",
+"Test referral reward on canceled orders",
+"Check multi-account farming detection bypass"
+]},
+{id:"c17", title:"KYC & Verification Bypass", items:[
+"Test KYC bypass by skipping steps",
+"Check ID document replay",
+"Test photo manipulation (liveness bypass)",
+"Check address verification bypass",
+"Test age verification bypass",
+"Check verification status spoofing via API response",
+"Test tier upgrade without verification",
+"Check withdrawal without completing KYC",
+"Test verified-badge replication",
+"Check manual review race",
+"Test document format abuse (editable PDFs)",
+"Check secondary verification fallback bypass"
+]},
+{id:"c18", title:"Search, Filter & Bulk Operations", items:[
+"Test search pagination bypass (access all records)",
+"Check filter parameter injection",
+"Test bulk operation IDOR",
+"Check export/CSV data scope",
+"Test sort field manipulation",
+"Check wildcard search abuse",
+"Test tag/category access control",
+"Check duplicate detection bypass",
+"Test search result leakage of hidden items",
+"Check dashboard/analytics data scope",
+"Test batch endpoints without auth checks",
+"Check mass delete/update via API"
+]},
+{id:"c19", title:"Client-Side Trust & Presentation", items:[
+"Test hidden field manipulation in forms",
+"Check disabled button/attribute bypass",
+"Test client-side price/calculation tampering",
+"Check front-end validation bypass (remove attributes)",
+"Test step counter manipulation in JS",
+"Check critical state stored in localStorage",
+"Test API responses overriding client limits",
+"Check cookie-based feature toggles",
+"Test URL parameter business flags",
+"Check client-clock dependent logic",
+"Test quantity/price sent as display-only values",
+"Check confirm-dialog bypass via automation"
+]},
+{id:"c20", title:"Time, Location & Environment Logic", items:[
+"Test timezone-based eligibility bypass",
+"Check midnight reset spoofing (offers/streaks)",
+"Test date-restricted content access",
+"Check geo-restriction bypass (VPN, headers)",
+"Test server clock skew dependency",
+"Check business-hours validation",
+"Test seasonal event farming",
+"Check daylight-savings edge cases",
+"Test time-limited sessions/links replay",
+"Check expiry timezone confusion",
+"Test device/environment fingerprint spoofing"
+]}
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {checked:{}, target:"", findings:[]};
+
+function defaultState(){
+  const s={checked:{},target:"",findings:[]};
+  CATS.forEach(c=>{s.checked[c.id]={};});
+  return s;
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem("bl_checklist_state");
+    if(raw){
+      const p=JSON.parse(raw);
+      state.checked=p.checked||{}; state.target=p.target||""; state.findings=p.findings||[];
+      CATS.forEach(c=>{if(!state.checked[c.id])state.checked[c.id]={};});
+    } else state=defaultState();
+  }catch(e){state=defaultState();}
+  if(!Array.isArray(state.findings))state.findings=[];
+}
+function saveState(){
+  localStorage.setItem("bl_checklist_state",JSON.stringify({checked:state.checked,target:state.target,findings:state.findings}));
+  document.getElementById("lastSaved").textContent="Saved: "+new Date().toLocaleTimeString();
+}
+function countDone(id){
+  return state.checked[id]?Object.keys(state.checked[id]).length:0;
+}
+function escHtml(s){
+  if(!s)return '';
+  const d=document.createElement('div'); d.textContent=s; return d.innerHTML;
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+let activeCat=0;
+
+function renderNav(){
+  const nav=document.getElementById("catNav");
+  nav.innerHTML="";
+  CATS.forEach((c,i)=>{
+    const total=c.items.length, done=countDone(c.id);
+    const pct=total>0?Math.round(done/total*100):0;
+    let dot="empty"; if(done===total&&total>0)dot="done"; else if(done>0)dot="partial";
+    const a=document.createElement("a");
+    a.href="#"; a.className=i===activeCat?"active":"";
+    a.innerHTML=`<span class="nav-dot ${dot}"></span><span>${c.title}</span><span class="nav-pct">${pct}%</span>`;
+    a.addEventListener("click",e=>{e.preventDefault();activeCat=i;renderAll();});
+    nav.appendChild(a);
+  });
+}
+
+function renderContent(){
+  const c=CATS[activeCat];
+  const total=c.items.length, done=countDone(c.id);
+  const pct=total>0?Math.round(done/total*100):0;
+  let html=`
+    <div class="section-header">
+      <div>
+        <h2>${c.title}</h2>
+        <div class="meta">${done} / ${total} checks completed · ${pct}%</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="addFindingForCat('${c.id}')">+ Add Finding</button>
+    </div>
+    <div class="section-progress-bar"><div class="fill" style="width:${pct}%"></div></div>
+    <div style="margin-top:16px;">`;
+  c.items.forEach((item,i)=>{
+    const checked=state.checked[c.id]&&state.checked[c.id][i]?true:false;
+    html+=`<div class="checklist-item ${checked?'checked':''}">
+      <input type="checkbox" data-cat="${c.id}" data-idx="${i}" ${checked?'checked':''}>
+      <div class="item-text">${escHtml(item)}</div>
+      <span class="num-badge">${i+1}</span>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  // Findings for this category (with global index)
+  const findings=state.findings.map((f,gi)=>({...f,gi})).filter(f=>f.catId===c.id);
+  html+=`<div class="findings-area"><h3>📝 Findings <span class="count">(${findings.length})</span></h3>`;
+  if(findings.length===0){
+    html+=`<p style="color:var(--text-dim);font-size:13px;">No findings recorded for this category yet.</p>`;
+  }else{
+    findings.forEach(f=>{
+      const sev=f.severity?`sev-${f.severity.toLowerCase()}`:"sev-info";
+      html+=`<div class="finding-card">
+        <button class="finding-del" onclick="deleteFinding(${f.gi})" title="Delete">✕</button>
+        <div class="finding-header">
+          <span class="finding-title">${escHtml(f.title)}</span>
+          <span class="finding-severity ${sev}">${escHtml(f.severity||'Info')}</span>
+        </div>
+        <div class="finding-detail">${escHtml(f.detail||'No details')}</div>
+        <div class="finding-meta">${new Date(f.timestamp).toLocaleString()} · ${c.title}</div>
+      </div>`;
+    });
+  }
+  html+=`</div>`;
+
+  // Tips notes
+  html+=`<div class="notes"><strong>💡 Pro tip:</strong> Business logic flaws are best found manually — automate the repetition (Burp Turbo Intruder, custom Python), but reason about the <em>intent</em> of every workflow. Always try: "what if I do this twice?", "what if I skip a step?", "what if I edit this value?", "what if two people do this at once?"</div>`;
+
+  document.getElementById("catContent").innerHTML=html;
+
+  document.querySelectorAll('#catContent input[type="checkbox"]').forEach(cb=>{
+    cb.addEventListener('change',function(){
+      const cid=this.dataset.cat, idx=parseInt(this.dataset.idx);
+      if(!state.checked[cid])state.checked[cid]={};
+      if(this.checked)state.checked[cid][idx]=true; else delete state.checked[cid][idx];
+      saveState(); renderAll();
+    });
+  });
+}
+
+function renderStats(){
+  let total=0,done=0,catsDone=0;
+  CATS.forEach(c=>{
+    total+=c.items.length;
+    const d=countDone(c.id); done+=d;
+    if(d===c.items.length&&c.items.length>0)catsDone++;
+  });
+  const pct=total>0?Math.round(done/total*100):0;
+  document.getElementById("statTotal").textContent=total;
+  document.getElementById("statDone").textContent=done;
+  document.getElementById("statPct").textContent=pct+"%";
+  document.getElementById("statFindings").textContent=state.findings.length;
+  document.getElementById("statCatsDone").textContent=catsDone+"/"+CATS.length;
+}
+function renderTarget(){
+  const el=document.getElementById("targetDisplay");
+  if(el)el.textContent=state.target||"None set";
+}
+function renderAll(){renderNav();renderContent();renderStats();renderTarget();}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function showTargetModal(){document.getElementById("targetModal").classList.remove("hidden");document.getElementById("targetInput").value=state.target||"";}
+function closeTargetModal(){document.getElementById("targetModal").classList.add("hidden");}
+function setTarget(){state.target=document.getElementById("targetInput").value.trim()||"None set";saveState();closeTargetModal();renderAll();}
+function showResetModal(){document.getElementById("resetModal").classList.remove("hidden");}
+function closeResetModal(){document.getElementById("resetModal").classList.add("hidden");}
+function resetAll(){state=defaultState();saveState();closeResetModal();renderAll();}
+function addFindingForCat(catId){
+  const title=prompt("Finding title:"); if(!title||!title.trim())return;
+  const sev=prompt("Severity (Critical/High/Medium/Low/Info):")||"Info";
+  const detail=prompt("Description / reproduction steps:")||"";
+  state.findings.push({catId,title:title.trim(),severity:sev.trim(),detail:detail.trim(),timestamp:Date.now()});
+  saveState(); renderAll();
+}
+function deleteFinding(gi){
+  if(gi>=0&&gi<state.findings.length){
+    if(confirm('Delete finding "'+state.findings[gi].title+'"?')){
+      state.findings.splice(gi,1); saveState(); renderAll();
+    }
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadState(); renderAll();
+</script>
+</body>
+</html>

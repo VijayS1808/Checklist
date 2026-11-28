@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDOR Testing Master Checklist</title>
+<style>
+:root{
+  --bg:#0a0e17; --surface:#111827; --surface2:#1a2236; --surface3:#243056;
+  --border:#2a3a5c; --primary:#00d4aa; --primary-dim:#00997a;
+  --accent:#7c3aed; --accent-light:#a78bfa; --danger:#ef4444; --warning:#f59e0b;
+  --orange:#f97316; --text:#e2e8f0; --text-muted:#8892a5; --text-dim:#5a6478;
+  --shadow:0 4px 24px rgba(0,0,0,.4); --radius:12px; --radius-sm:8px; --radius-xs:6px;
+}
+*{margin:0;padding:0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Inter',sans-serif;background:var(--bg);color:var(--text);padding:20px;min-height:100vh}
+.header{max-width:1400px;margin:0 auto 24px;background:linear-gradient(135deg,var(--surface),#0f1a2e);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;box-shadow:var(--shadow)}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px}
+.header h1{font-size:28px;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.5px}
+.header .subtitle{color:var(--text-muted);font-size:13px;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{padding:8px 18px;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;background:var(--surface2);color:var(--text)}
+.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.btn-primary{background:var(--primary);color:#0a0e17}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.stats-bar{max-width:1400px;margin:0 auto 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;text-align:center}
+.stat-card .num{font-size:26px;font-weight:700;background:linear-gradient(135deg,var(--primary),var(--accent-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-card .label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.layout{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:300px 1fr;gap:20px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.sidebar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;height:fit-content;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto}
+.sidebar h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:14px}
+.cat-nav{display:flex;flex-direction:column;gap:2px}
+.cat-nav a{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-xs);font-size:12.5px;color:var(--text-muted);text-decoration:none;transition:all .15s}
+.cat-nav a:hover{background:var(--surface2);color:var(--text)}
+.cat-nav a.active{background:var(--surface3);color:var(--primary);border-left:3px solid var(--primary)}
+.cat-nav .nav-pct{margin-left:auto;font-size:11px;font-weight:600;color:var(--text-dim)}
+.cat-nav a.active .nav-pct{color:var(--primary)}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--surface3);flex-shrink:0}
+.nav-dot.done{background:var(--primary)}
+.nav-dot.partial{background:var(--warning)}
+.content{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;min-height:400px}
+.section-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.section-header h2{font-size:20px;font-weight:700}
+.section-header .meta{font-size:13px;color:var(--text-muted)}
+.section-progress-bar{width:100%;height:4px;background:var(--surface2);border-radius:2px;margin-top:4px;overflow:hidden}
+.section-progress-bar .fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--primary),var(--accent));transition:width .4s ease}
+.checklist-item{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:var(--radius-xs);transition:background .15s;border-bottom:1px solid rgba(42,58,92,.4)}
+.checklist-item:last-child{border-bottom:none}
+.checklist-item:hover{background:var(--surface2)}
+.checklist-item input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:2px solid var(--border);border-radius:4px;cursor:pointer;flex-shrink:0;margin-top:2px;transition:all .15s;position:relative}
+.checklist-item input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary)}
+.checklist-item input[type="checkbox"]:checked::after{content:'✓';position:absolute;top:-2px;left:2px;font-size:12px;font-weight:700;color:#0a0e17}
+.checklist-item .item-text{flex:1;font-size:14px;line-height:1.5}
+.checklist-item .num-badge{font-size:11px;color:var(--text-dim);background:var(--surface3);padding:1px 7px;border-radius:10px;flex-shrink:0;margin-top:2px}
+.checklist-item.checked .item-text{text-decoration:line-through;color:var(--text-dim)}
+.findings-area{margin-top:28px;padding-top:24px;border-top:1px solid var(--border)}
+.findings-area h3{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.findings-area h3 .count{font-size:13px;color:var(--text-muted);font-weight:400}
+.finding-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px;position:relative}
+.finding-card .finding-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.finding-card .finding-title{font-weight:600;font-size:14px}
+.finding-card .finding-severity{font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;text-transform:uppercase}
+.sev-critical{background:rgba(239,68,68,.2);color:var(--danger)}
+.sev-high{background:rgba(249,115,22,.2);color:var(--orange)}
+.sev-medium{background:rgba(245,158,11,.2);color:var(--warning)}
+.sev-low{background:rgba(137,146,165,.2);color:var(--text-muted)}
+.sev-info{background:rgba(124,58,237,.2);color:var(--accent-light)}
+.finding-card .finding-detail{font-size:13px;color:var(--text-muted)}
+.finding-card .finding-meta{font-size:11px;color:var(--text-dim);margin-top:6px}
+.finding-card .finding-del{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:16px}
+.finding-card .finding-del:hover{color:var(--danger)}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;max-width:480px;width:90%;box-shadow:var(--shadow)}
+.modal h3{font-size:18px;margin-bottom:16px}
+.modal p{color:var(--text-muted);font-size:14px}
+.modal .modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.hidden{display:none!important}
+.notes{margin-top:20px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;font-size:13px;color:var(--text-muted);line-height:1.6}
+.notes strong{color:var(--primary)}
+.notes code{background:var(--surface3);padding:1px 6px;border-radius:4px;font-size:12px}
+.method-box{margin-top:20px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px}
+.method-box pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:12px;overflow-x:auto;font-size:12px;color:var(--accent-light);line-height:1.5;margin-top:8px}
+.method-box h4{font-size:14px;color:var(--primary);margin-bottom:4px}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-top">
+    <div>
+      <h1>🎯 IDOR Testing Master Checklist</h1>
+      <div class="subtitle">
+        <span>Insecure Direct Object Reference · BOLA · Object-Level Authorization</span>
+        <span style="color:var(--text-dim)">·</span>
+        <span id="lastSaved">Saved: --</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-accent" onclick="showTargetModal()">🎯 Set Target</button>
+      <button class="btn btn-outline" onclick="showResetModal()">↺ Reset Progress</button>
+    </div>
+  </div>
+</header>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">Total Checks</div></div>
+  <div class="stat-card"><div class="num" id="statDone">0</div><div class="label">Completed</div></div>
+  <div class="stat-card"><div class="num" id="statPct">0%</div><div class="label">Overall Progress</div></div>
+  <div class="stat-card"><div class="num" id="statFindings">0</div><div class="label">Findings</div></div>
+  <div class="stat-card"><div class="num" id="statCatsDone">0</div><div class="label">Categories Done</div></div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <h3>🧩 Categories</h3>
+    <div class="cat-nav" id="catNav"></div>
+  </nav>
+  <main class="content">
+    <div id="catContent"></div>
+  </main>
+</div>
+
+<!-- TARGET MODAL -->
+<div class="modal-overlay hidden" id="targetModal">
+  <div class="modal">
+    <h3>🎯 Set Target</h3>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input type="text" id="targetInput" placeholder="e.g. example.com" style="flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 12px;color:var(--text);font-size:13px;">
+      <button class="btn btn-primary" onclick="setTarget()">Save</button>
+    </div>
+    <p style="margin-top:12px;">Current target: <strong id="targetDisplay" style="color:var(--primary);">None set</strong></p>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeTargetModal()">Close</button></div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay hidden" id="resetModal">
+  <div class="modal">
+    <h3>⚠️ Reset All Progress?</h3>
+    <p>This clears all checked items, findings, and target info. Cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeResetModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="resetAll()">Yes, Reset Everything</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CATEGORIES — IDOR Testing (comprehensive)
+// ============================================================
+const CATS=[
+{id:"c1",title:"IDOR Fundamentals & Attack Surface Mapping",items:[
+"Understand what an IDOR is (BOLA): direct reference to object without authz check",
+"Map ALL object references in the app (users, orders, invoices, files, carts, messages, tickets, projects, payments)",
+"Identify every object ID location: URL path, query string, POST body, JSON, XML, headers, cookies",
+"Catalog endpoints that take object IDs and compare with the authorization boundary",
+"Create TWO test accounts (User A and User B) — both with distinct, recognizable data",
+"Log in as User A and record baseline responses for each object endpoint",
+"Replay requests with User B's token against User A's object IDs",
+"Note the difference between 'resource not found' (404) and 'object exists but forbidden' (403)",
+"Check web app AND mobile API — auth logic often differs",
+"Check admin-facing and internal endpoints (v2, internal, partner) for missing checks",
+"Extract object IDs from JS files, network traffic, and other users' public content",
+"Check if object IDs appear in Referer headers, websocket frames, or server logs",
+"Determine ID format: sequential integer, UUID, hash, base64, timestamp-based, composite",
+"Check if IDs are guessable/enumerable (sequential) vs random (UUID)",
+"Build an IDOR request map spreadsheet: endpoint / method / param / object type / auth role / owner required",
+"Prioritize high-value objects: PII, financial, documents, admin resources",
+"Check IDOR in read endpoints (GET) AND write endpoints (POST/PUT/PATCH/DELETE)",
+"Include sub-resources: /user/1/orders, /user/1/addresses, /user/1/payment-methods",
+"Check IDOR via cross-resource references (order contains user_id)",
+"Note any object-level functions missing entirely (only function-level authz = classic IDOR)"
+]},
+{id:"c2",title:"Horizontal IDOR (User-to-User)",items:[
+"Change user ID in profile viewing endpoint to read other users' profiles",
+"Access other users' private settings via direct ID reference",
+"Read another user's PII (email, phone, DOB, address) via ID",
+"View other users' payment methods / cards via ID",
+"Access private messages / chats by message or conversation ID",
+"Read medical, legal, or financial documents of other users",
+"Access other users' activity history / audit logs",
+"View private photos, videos, or stored media by media ID",
+"Access other users' orders, invoices, and receipts",
+"Read other users' tickets / support conversations",
+"Access private calendar, notes, or diary entries",
+"View other users' resumes, CVs, or applications",
+"Read other users' bookmarks / favorites / saved items",
+"Access private wishlists or saved carts of other users",
+"View other users' API keys, webhooks, or integrations",
+"Read other users' saved addresses or shipping info",
+"Access other users' KYC / identity verification documents",
+"View other users' insurance / banking details",
+"Read other users' analytics, dashboards, or reports",
+"Access other users' comments on restricted content",
+"Read other users' private GitHub-type repo/file content"
+]},
+{id:"c3",title:"Vertical IDOR (User-to-Admin / Cross-Role)",items:[
+"Test access to admin-only objects using a normal user token",
+"Access other tenants' / organizations' data (cross-tenant IDOR)",
+"Attempt to read admin audit logs by ID",
+"Access user-management admin endpoints by object ID",
+"Try to retrieve other users' session tokens / admin API keys",
+"Modify another user's role, status, or permissions via object ID",
+"Attempt to delete resources owned by admin via ID",
+"Access internal configuration objects (feature flags, settings)",
+"Test moderation/review panels with user-level token",
+"Access support/CRM records of other users",
+"Check if org-level objects (projects, workspaces) lack owner checks",
+"Access partner/admin API versions with low-privilege tokens",
+"Try IDOR in admin export/report endpoints",
+"Access billing/enterprise admin objects",
+"Test cross-tenancy in SaaS: tenant A token accessing tenant B objects",
+"Check IDOR when changing organization/workspace IDs",
+"Test IDOR in managed/child account relationships (parent→child data)"
+]},
+{id:"c4",title:"IDOR in REST API Endpoints",items:[
+"Test GET /users/{id} with sequential integer IDs",
+"Test GET /users/{id}/profile, /orders, /files sub-resources",
+"Test POST/PUT/PATCH/DELETE on other users' objects",
+"Method-fuzz: does GET require auth but PUT/DELETE not?",
+"Test HTTP verb override (X-HTTP-Method-Override) to access write ops",
+"Check concurrent API versions (v1 vs v2) for inconsistent checks",
+"Test nested resource IDs: /workspace/1/project/2/document/3",
+"Fuzz API parameter names for object IDs (id, uid, user_id, oid, ref, token, guid)",
+"Check array/batch parameters: ids[]=1&ids[]=2",
+"Test comma-separated lists: ?id=1,2,3",
+"Check if the response leaks ownership info (owner_id field)",
+"Test sparse fieldsets: ?fields=email,ssn to confirm data access",
+"Check pagination cursor enumeration for hidden records",
+"Test filter parameters leaking other users' data (filter=owner_id)",
+"Check sort parameters exposing internal object IDs",
+"Test search endpoints for cross-user results",
+"Check file/export endpoints with arbitrary IDs",
+"Test webhook / callback endpoints with object IDs",
+"Check import endpoints that reference remote object IDs",
+"Test batch update endpoints for mass object modification"
+]},
+{id:"c5",title:"IDOR via Parameters, Headers & Data Locations",items:[
+"Test IDs in query strings AND path segments",
+"Test IDs in POST form bodies",
+"Test IDs in JSON/XML request bodies",
+"Check IDs embedded in cookies or token payloads",
+"Check object IDs in custom headers (X-User-Id, X-Tenant-Id)",
+"Test Referer-based object references",
+"Check IDs in multipart upload metadata",
+"Test IDs inside nested JSON objects and arrays",
+"Check ID supply via GraphQL variables",
+"Test parameter pollution: id=1&id=2 (which wins?)",
+"Check type confusion: send integer vs string vs array vs object as ID",
+"Test mass-assignment extra fields in request body (role, owner_id)",
+"Check if omitting the ID uses session's default (ownership confusion)",
+"Test blank/empty IDs for default-object behavior",
+"Test '0', negative, and huge integer IDs",
+"Check ID in URL fragment (#) reaching server via JS",
+"Test object ID in WebSocket subscribe/publish messages",
+"Check AMQP/queue or background-job object references"
+]},
+{id:"c6",title:"IDOR in Files, Attachments & Media",items:[
+"Test direct file download by file ID (GET /files/{id})",
+"Check document/contract/invoice download endpoints",
+"Test avatar/profile picture access by user ID",
+"Check private video/image stream endpoints",
+"Access chat/message attachments by attachment ID",
+"Test cloud storage (S3/GCS/Azure) object keys for guessability",
+"Check signed URL generation endpoints for arbitrary object IDs",
+"Test export/PDF generation endpoints with other users' IDs",
+"Check backup/archive download endpoints",
+"Access email attachment endpoints",
+"Test resumable upload session hijacking (upload_id)",
+"Check thumbnail/crop endpoints referencing other objects",
+"Access voice/audio recordings by ID",
+"Check e-signature document endpoints",
+"Test file version history access (version_id)",
+"Check scanned-document / OCR result endpoints",
+"Verify deletion of other users' files by ID",
+"Test file rename/move operations on other users' objects"
+]},
+{id:"c7",title:"GraphQL & Modern API IDOR",items:[
+"Test GraphQL queries with id arguments for other users' objects",
+"Check nested object resolution: query { order(id:2) { user { email } } }",
+"Test mutations: updateOrder(id:2, status:'shipped') on others' orders",
+"Use aliases to batch-access multiple objects in one query",
+"Check if introspection reveals hidden object types with IDs",
+"Test field-level authz vs object-level authz inconsistencies",
+"Enumerate objects via field suggestions / error messages",
+"Try @skip/@include conditional access bypass",
+"Test fragments to fetch sensitive fields of accessible objects",
+"Check batch queries [{query1},{query2}] for auth bypass",
+"Test persisted queries that reference uncached IDs",
+"Check subscriptions for object-ID based channel access",
+"Try directive/argument injection in object lookups",
+"Verify union/interface types leaking internal IDs"
+]},
+{id:"c8",title:"WebSocket & Real-Time IDOR",items:[
+"Subscribe to real-time channels using other users' conversation IDs",
+"Replay messages with manipulated user or conversation IDs",
+"Test live location/order tracking endpoints by ID",
+"Access real-time notifications of other users",
+"Check chat room join with arbitrary room ID",
+"Test WebSocket auth: does handshake enforce ownership?",
+"Manipulate 'from' or 'to' fields in sent messages",
+"Access collaborative editor documents by session/room ID",
+"Test presence/online-status endpoints for user IDs",
+"Check live streaming/polling endpoints for cross-user data",
+"Attempt to receive other users' server-sent events (SSE)",
+"Test state-sync endpoints (game state, dashboard live data)"
+]},
+{id:"c9",title:"IDOR Bypass & Evasion Techniques",items:[
+"Try UUID-to-sequential conversion or vice versa",
+"Brute-force sequential IDs with Burp Intruder / custom script (stay in scope, respect rate limits)",
+"Test encoded IDs: base64, hex, URL-encoded doubles",
+"Try integer arithmetic tricks: id=1e0, id=01, id=+1, id=1.0",
+"Test case variations: /Users/1 vs /users/1 if case-sensitive routing",
+"Use trailing slash, dot, or semicolon tricks: /users/1/, /users/1., /users/1;foo",
+"Try path confusion: /user/1/../2 or /user/%2e%2e/2",
+"Test Unicode normalization bypasses",
+"Try wildcard characters: %, *, _ in search-based lookups",
+"Test IDOR using the object's owner email/username instead of ID",
+"Check if hashids / short IDs are reversible or brute-forceable",
+"Test time-based or timestamp IDs for predictability",
+"Try referencing objects via related resources (reverse IDOR via child ID)",
+"Attempt JWT injection of object claims (sub, role)",
+"Test IDOR via Referer-prefetch, favicon, or meta-tag requests",
+"Check rate-limit bypass while enumerating (headers, IP rotation in scope)",
+"Try parameter deletion (remove authz-related params)",
+"Test double-encoding of IDs to bypass input filters"
+]},
+{id:"c10",title:"Detection & Confirmation Techniques",items:[
+"Use two accounts and compare response bodies byte-by-byte",
+"Compare response content-length / response time differences",
+"Look for presence of other user's data (name, email) even with 403/errors",
+"Check JSON responses for unexpected fields when ID changed",
+"Test error responses: 404 vs 403 reveals existence (enumeration)",
+"Use Burp extension: Autorize (Autorization detection)",
+"Use Burp extension: AuthMatrix to test role matrices",
+"Try Burp BChecks for object-level authz pattern scanning",
+"Write a Python loop to test ID ranges and log anomalies",
+"Check JSONP/CORS cross-domain responses for IDOR leaks",
+"Verify blind IDOR via out-of-band (email notifications, webhooks)",
+"Test IDOR state change and confirm via second account visibility",
+"Use timing side-channels (cache, DB lookup on exists vs not)",
+"Check IDOR in error messages ('user 2 has no order 5')",
+"Confirm impact: can you READ, MODIFY, or DELETE?",
+"Distinguish IDOR from missing function-level authz",
+"Verify the fix: after reporting, confirm server-side (not client-side) check"
+]},
+{id:"c11",title:"Impact Assessment & Exploitation Depth",items:[
+"Assess if READ access = PII disclosure (name, email, phone, address, ID numbers)",
+"Assess financial data exposure: cards, balances, transactions",
+"Check if WRITE access allows modifying other users' data",
+"Check if DELETE access allows destroying others' objects",
+"Test if IDOR leads to account takeover (change email/password via ID)",
+"Check mass exploitation: enumerate ALL users' data at scale",
+"Assess chainability: IDOR + stored XSS, IDOR + privilege escalation",
+"Test if admin-level objects accessible = full compromise",
+"Check if IDOR exposes server internals (configs, logs, keys)",
+"Assess regulatory impact: GDPR, HIPAA, PCI-DSS data exposure",
+"Check if IDOR affects payment flows (refunds, transfers)",
+"Test IDOR in KYC/onboarding documents = identity fraud risk",
+"Determine CVSS: AV:N/AC:L/PR:L/UI:N/S:U/C:H per data leaked",
+"Assign severity P1–P4 based on data sensitivity + scale + write access",
+"Document the minimal-but-maximal-impact PoC safely",
+"Capture before/after screenshots with both accounts visible"
+]},
+{id:"c12",title:"Tooling & Automation",items:[
+"Set up Burp Suite with Autorize extension for passive authz checks",
+"Configure AuthMatrix with role grid (User, Admin, Guest)",
+"Use Burp's built-in BChecks for IDOR patterns",
+"Prepare a Python requests template to iterate user IDs",
+"Use ffuf/Intruder to fuzz numeric IDs with wordlists",
+"Generate sequential ID lists (1-10000) with seq or crunch",
+"Use jwt_tool to manipulate token claims for object access",
+"Configure Postman/Insomnia collections with variable IDs",
+"Use Nuclei templates for common object-authz misconfigurations",
+"Set up two browser profiles (User A / User B) for quick switching",
+"Use caido/zap session comparison extensions if needed",
+"Log all IDOR test requests with parity to reproduce later",
+"Script the 'swap token, keep ID' experiment across endpoint list"
+]},
+{id:"c13",title:"Reporting IDOR Findings",items:[
+"Title format: 'IDOR in [endpoint] allows [action] on [object type] of other users'",
+"Provide two-account reproduction steps (Account A shares ID, Account B opens it)",
+"Include raw HTTP request/response pairs (sanitized where needed)",
+"Show the authorization check that is MISSING (contrast with a secure endpoint)",
+"Demonstrate impact with anonymized screenshot (mask PII if public program)",
+"Note CVSS v3.1 score with PR:Low → High depending on required auth",
+"Reference CWE-639 (IDOR), CWE-284 (Improper Access Control), OWASP API1:2023 BOLA",
+"Recommend fix: enforce object-level authorization checks server-side",
+"Suggest: tie authorization to session principal, never trust client-supplied IDs",
+"Suggest: use unguessable IDs (UUID) as defense-in-depth, not as the fix",
+"Attach proof-of-concept script that loops IDs with a cap and rate limit",
+"Document success criteria for the fix (retest matrix)",
+"Follow program disclosure and responsible disclosure best practices"
+]},
+{id:"c14",title:"Special Cases & Advanced IDOR",items:[
+"Test IDOR in mobile app deep links and universal links",
+"Check IDOR in email templates (tokenized links with object IDs)",
+"Test PDF/QR-code generated links containing object refs",
+"Check IDOR in third-party OAuth flows (state, redirect objects)",
+"Test IDOR via referral/affiliate tracking parameters",
+"Check IDOR in admin impersonation features (impersonate user)",
+"Test soft-delete / recycle bin IDOR (deleted objects accessible)",
+"Check IDOR in draft/autosave objects",
+"Test multi-user roles on shared objects (files, projects, docs)",
+"Check IDOR in waitlist/fan/queue positions",
+"Test IDOR in voting/survey/ranked systems",
+"Check IDOR in payment split (multi-party payouts)",
+"Test IDOR in calendar invites / shared schedules",
+"Check IDOR in package-delivery tracking by ID",
+"Test IDOR in session-sharing features (view session as)",
+"Check IDOR in white-label/multi-brand setups",
+"Test IDOR in A/B testing or feature experiments"
+]}
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state={checked:{},target:"",findings:[]};
+
+function defaultState(){
+  const s={checked:{},target:"",findings:[]};
+  CATS.forEach(c=>{s.checked[c.id]={};});
+  return s;
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem("idor_checklist_state");
+    if(raw){
+      const p=JSON.parse(raw);
+      state.checked=p.checked||{}; state.target=p.target||""; state.findings=p.findings||[];
+      CATS.forEach(c=>{if(!state.checked[c.id])state.checked[c.id]={};});
+    } else state=defaultState();
+  }catch(e){state=defaultState();}
+  if(!Array.isArray(state.findings))state.findings=[];
+}
+function saveState(){
+  localStorage.setItem("idor_checklist_state",JSON.stringify({checked:state.checked,target:state.target,findings:state.findings}));
+  document.getElementById("lastSaved").textContent="Saved: "+new Date().toLocaleTimeString();
+}
+function countDone(id){return state.checked[id]?Object.keys(state.checked[id]).length:0;}
+function escHtml(s){if(!s)return '';const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+// ============================================================
+// RENDER
+// ============================================================
+let activeCat=0;
+
+function renderNav(){
+  const nav=document.getElementById("catNav");
+  nav.innerHTML="";
+  CATS.forEach((c,i)=>{
+    const total=c.items.length, done=countDone(c.id);
+    const pct=total>0?Math.round(done/total*100):0;
+    let dot="empty"; if(done===total&&total>0)dot="done"; else if(done>0)dot="partial";
+    const a=document.createElement("a");
+    a.href="#"; a.className=i===activeCat?"active":"";
+    a.innerHTML=`<span class="nav-dot ${dot}"></span><span>${c.title}</span><span class="nav-pct">${pct}%</span>`;
+    a.addEventListener("click",e=>{e.preventDefault();activeCat=i;renderAll();});
+    nav.appendChild(a);
+  });
+}
+
+function renderContent(){
+  const c=CATS[activeCat];
+  const total=c.items.length, done=countDone(c.id);
+  const pct=total>0?Math.round(done/total*100):0;
+  let html=`
+    <div class="section-header">
+      <div>
+        <h2>${c.title}</h2>
+        <div class="meta">${done} / ${total} checks completed · ${pct}%</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="addFindingForCat('${c.id}')">+ Add Finding</button>
+    </div>
+    <div class="section-progress-bar"><div class="fill" style="width:${pct}%"></div></div>
+    <div style="margin-top:16px;">`;
+  c.items.forEach((item,i)=>{
+    const checked=state.checked[c.id]&&state.checked[c.id][i]?true:false;
+    html+=`<div class="checklist-item ${checked?'checked':''}">
+      <input type="checkbox" data-cat="${c.id}" data-idx="${i}" ${checked?'checked':''}>
+      <div class="item-text">${escHtml(item)}</div>
+      <span class="num-badge">${i+1}</span>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  // Reference payload/command box on Ax mapping categories
+  if(activeCat===0){
+    html+=`<div class="method-box">
+      <h4>⚡ Golden Rule of IDOR Testing</h4>
+      <pre>Request 1 (original):  GET /api/orders/1001   Cookie: session=USER_A   → 200 [order of A]
+Request 2 (IDOR test):  GET /api/orders/1002   Cookie: session=USER_A   → 200 [order of B?]
+If response 2 contains User B's data → IDOR confirmed (horizontal).
+
+Vertical:       GET /api/admin/users/5   Cookie: session=USER_A   → 200? → IDOR (vertical)
+Write IDOR:     PUT /api/orders/1002     Cookie: session=USER_A   Body: {"status":"refunded"} → 200?</pre>
+    </div>`;
+  }
+  if(activeCat===9){
+    html+=`<div class="method-box">
+      <h4>🐍 Quick IDOR Loop (Python — adapt & stay in scope)</h4>
+      <pre>import requests
+s = requests.Session()
+s.headers.update({"Cookie":"session=USER_A_TOKEN"})
+for uid in range(1001, 1020):          # target object IDs
+    r = s.get(f"https://target.com/api/orders/{uid}")
+    if r.status_code == 200 and "user_b_marker" in r.text:
+        print(f"[!] IDOR on order {uid}: {r.status_code} len={len(r.text)}")
+    else:
+        print(f"[*] order {uid}: {r.status_code}")</pre>
+    </div>`;
+  }
+  if(activeCat===12){
+    html+=`<div class="method-box">
+      <h4>📋 IDOR Report Template</h4>
+      <pre>Title:    IDOR in GET /api/v2/orders/{id} — read any user's orders
+Severity: P1-High (CWE-639 / OWASP API1:2023)
+CVSS:     7.5 (AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N)
+
+Steps:
+1. Login as User A (low-priv account) → note order ID 1001
+2. Login as User B (victim) → note order ID 1002
+3. As User A: GET /api/v2/orders/1002 with User A's session
+4. Observe 200 OK with User B's full order + PII
+
+Root cause: endpoint reads {id} param and fetches object
+with NO ownership verification against session principal.</pre>
+    </div>`;
+  }
+
+  // Findings
+  const findings=state.findings.map((f,gi)=>({...f,gi})).filter(f=>f.catId===c.id);
+  html+=`<div class="findings-area"><h3>📝 Findings <span class="count">(${findings.length})</span></h3>`;
+  if(findings.length===0){
+    html+=`<p style="color:var(--text-dim);font-size:13px;">No findings recorded for this category yet.</p>`;
+  }else{
+    findings.forEach(f=>{
+      const sev=f.severity?`sev-${f.severity.toLowerCase()}`:"sev-info";
+      html+=`<div class="finding-card">
+        <button class="finding-del" onclick="deleteFinding(${f.gi})" title="Delete">✕</button>
+        <div class="finding-header">
+          <span class="finding-title">${escHtml(f.title)}</span>
+          <span class="finding-severity ${sev}">${escHtml(f.severity||'Info')}</span>
+        </div>
+        <div class="finding-detail">${escHtml(f.detail||'No details')}</div>
+        <div class="finding-meta">${new Date(f.timestamp).toLocaleString()} · ${c.title}</div>
+      </div>`;
+    });
+  }
+  html+=`</div>`;
+
+  html+=`<div class="notes"><strong>💡 IDOR mindset:</strong> Every time the app fetches or writes something with an ID from the client, ask: <em>"is it mine?"</em> Swap IDs, swap tokens, swap roles. IDOR is the #1 P1/P2 on modern API-heavy programs — OWASP ranks <strong>BOLA / Broken Object Level Authorization</strong> as API #1 since 2019.</div>`;
+
+  document.getElementById("catContent").innerHTML=html;
+
+  document.querySelectorAll('#catContent input[type="checkbox"]').forEach(cb=>{
+    cb.addEventListener('change',function(){
+      const cid=this.dataset.cat, idx=parseInt(this.dataset.idx);
+      if(!state.checked[cid])state.checked[cid]={};
+      if(this.checked)state.checked[cid][idx]=true; else delete state.checked[cid][idx];
+      saveState(); renderAll();
+    });
+  });
+}
+
+function renderStats(){
+  let total=0,done=0,catsDone=0;
+  CATS.forEach(c=>{
+    total+=c.items.length;
+    const d=countDone(c.id); done+=d;
+    if(d===c.items.length&&c.items.length>0)catsDone++;
+  });
+  const pct=total>0?Math.round(done/total*100):0;
+  document.getElementById("statTotal").textContent=total;
+  document.getElementById("statDone").textContent=done;
+  document.getElementById("statPct").textContent=pct+"%";
+  document.getElementById("statFindings").textContent=state.findings.length;
+  document.getElementById("statCatsDone").textContent=catsDone+"/"+CATS.length;
+}
+function renderTarget(){
+  const el=document.getElementById("targetDisplay");
+  if(el)el.textContent=state.target||"None set";
+}
+function renderAll(){renderNav();renderContent();renderStats();renderTarget();}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function showTargetModal(){document.getElementById("targetModal").classList.remove("hidden");document.getElementById("targetInput").value=state.target||"";}
+function closeTargetModal(){document.getElementById("targetModal").classList.add("hidden");}
+function setTarget(){state.target=document.getElementById("targetInput").value.trim()||"None set";saveState();closeTargetModal();renderAll();}
+function showResetModal(){document.getElementById("resetModal").classList.remove("hidden");}
+function closeResetModal(){document.getElementById("resetModal").classList.add("hidden");}
+function resetAll(){state=defaultState();saveState();closeResetModal();renderAll();}
+function addFindingForCat(catId){
+  const title=prompt("Finding title:"); if(!title||!title.trim())return;
+  const sev=prompt("Severity (Critical/High/Medium/Low/Info):")||"Info";
+  const detail=prompt("Description / reproduction steps / impact:")||"";
+  state.findings.push({catId,title:title.trim(),severity:sev.trim(),detail:detail.trim(),timestamp:Date.now()});
+  saveState(); renderAll();
+}
+function deleteFinding(gi){
+  if(gi>=0&&gi<state.findings.length){
+    if(confirm('Delete finding "'+state.findings[gi].title+'"?')){
+      state.findings.splice(gi,1); saveState(); renderAll();
+    }
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadState(); renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Exposed Files · Google Dork Portal</title>
+<style>
+  :root{--bg:#0a0e14;--panel:#111826;--panel2:#0d1420;--border:#1e2a3a;--text:#dce6f0;--muted:#8aa0b8;--accent:#38bdf8;--green:#34d399;--amber:#fbbf24;--red:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 80px}
+  header h1{font-size:22px;margin:0 0 4px}
+  header p{color:var(--muted);margin:0 0 16px;font-size:13.5px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+  input[type=text],textarea{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 10px;font:inherit}
+  input[type=text]:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px;text-decoration:none;display:inline-block}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:#0ea5e9;border-color:#0ea5e9;color:#04121c;font-weight:600}
+  .btn.danger:hover{border-color:var(--red);color:var(--red)}
+  .bar{height:10px;background:var(--panel2);border:1px solid var(--border);border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,#0ea5e9,#34d399);transition:width .25s}
+  .pct{font-variant-numeric:tabular-nums;font-weight:700;color:var(--green)}
+  .cat{margin-top:24px}
+  .cat h2{font-size:15px;margin:0 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .cat h2 .count{font-size:12px;color:var(--muted);font-weight:400}
+  .catops{font-size:12px}
+  .catcheck{font-size:12px;color:var(--accent);cursor:pointer;background:none;border:none;padding:0}
+  .catcheck:hover{text-decoration:underline}
+  .catbar{height:5px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:8px 0 12px;max-width:420px}
+  .catbar>div{height:100%;width:0;background:var(--accent);transition:width .25s}
+  .dork{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+  .dork.done{border-color:#14532d;background:#0c1a14}
+  .dork input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:16px;height:16px;cursor:pointer;flex:0 0 auto}
+  .dork .body{flex:1;min-width:0}
+  .dork code{display:block;font-family:var(--mono);font-size:12.5px;word-break:break-all;margin-bottom:4px}
+  .dork .hint{font-size:12px;color:var(--muted)}
+  .dork .tgt{color:var(--amber);font-weight:600}
+  .dork .actions{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+  .mini{font-size:12px;padding:3px 8px}
+  .dork textarea{font-size:12px;margin-top:4px;min-height:34px;resize:vertical;padding:6px 8px}
+  .searchbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .searchbar input{flex:1;min-width:180px}
+  .chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+  .hidden{display:none!important}
+  footer{margin-top:30px;color:var(--muted);font-size:12px;text-align:center}
+  ::placeholder{color:#5b6f86}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Exposed Files — Google Dork Portal</h1>
+    <p>81 dorks across 9 categories · tick as you go · progress &amp; notes persist in localStorage.</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <label for="target">Target domain (optional — replaces {TARGET} in dorks)</label>
+      <input type="text" id="target" placeholder="example.com" autocomplete="off">
+    </div>
+    <div class="card">
+      <label>Overall progress</label>
+      <div class="pct" id="overallPct">0 / 81 (0%)</div>
+      <div class="bar"><div id="overallBar"></div></div>
+      <div class="row">
+        <button class="btn primary" id="exportBtn" type="button">Export progress (JSON)</button>
+        <button class="btn danger" id="resetBtn" type="button">Reset all</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card searchbar">
+    <input type="text" id="filter" placeholder="Filter dorks… (e.g. env, sql, git, key)">
+    <label class="chk"><input type="checkbox" id="hideDone"> Hide checked</label>
+    <span id="visibleCount" style="color:var(--muted);font-size:13px"></span>
+  </div>
+
+  <div id="cats"></div>
+
+  <footer>Authorized use only. Dork results depend on the search engine's index; Google may rate-limit or CAPTCHA heavy dorking — the Bing links are the fallback.</footer>
+</div>
+
+<script>
+"use strict";
+const STORE="dfp-state-v1";
+const DORKS=[
+ {c:"Directory Listings",q:'intitle:"index of" "parent directory" {TARGET}',h:"Generic web server directory listing"},
+ {c:"Directory Listings",q:'intitle:"index of" "backup" {TARGET}',h:"Backup folders exposed via listing"},
+ {c:"Directory Listings",q:'intitle:"index of" "config" {TARGET}',h:"Config folders browsable"},
+ {c:"Directory Listings",q:'intitle:"index of" ".env"',h:"Env files inside a listing"},
+ {c:"Directory Listings",q:'intitle:"index of" "database" {TARGET}',h:"Database dumps/export folders"},
+ {c:"Directory Listings",q:'intitle:"index of" "logs" {TARGET}',h:"Log folders browsable"},
+ {c:"Directory Listings",q:'intitle:"index of" "private" {TARGET}',h:"Private folders browsable"},
+ {c:"Directory Listings",q:'intitle:"index of" "admin" {TARGET}',h:"Admin folders browsable"},
+ {c:"Directory Listings",q:'intitle:"index of" "ftp"',h:"Public FTP mirrors"},
+ {c:"Directory Listings",q:'intitle:"index of" "wp-content" {TARGET}',h:"WordPress uploads listing"},
+ {c:"Config & Source",q:'filetype:env intext:DB_PASSWORD',h:"Laravel-style .env with DB creds"},
+ {c:"Config & Source",q:'filetype:env "APP_KEY" "DB_HOST"',h:"Full .env files"},
+ {c:"Config & Source",q:'filetype:xml "password" inurl:config',h:"XML configs with passwords"},
+ {c:"Config & Source",q:'filetype:ini "mysql" intext:password',h:"INI configs (php.ini, etc.)"},
+ {c:"Config & Source",q:'filetype:conf "ServerAdmin" intext:password',h:"Apache configs"},
+ {c:"Config & Source",q:'filetype:properties "jdbc:mysql"',h:"Java/JDBC connection properties"},
+ {c:"Config & Source",q:'filetype:json "client_secret"',h:"OAuth client secrets in JSON"},
+ {c:"Config & Source",q:'filetype:yaml "api_key" inurl:config',h:"YAML configs with API keys"},
+ {c:"Config & Source",q:'filetype:cfg "password="',h:"Generic config files"},
+ {c:"Config & Source",q:'filetype:reg "DefaultPassword"',h:"Windows registry export"},
+ {c:"Config & Source",q:'intitle:"phpinfo()" "PHP Version"',h:"Exposed phpinfo pages"},
+ {c:"Backup & Temp",q:'filetype:bak inurl:config',h:"Config backups"},
+ {c:"Backup & Temp",q:'filetype:old intext:password',h:"Old file versions"},
+ {c:"Backup & Temp",q:'filetype:swp "index.php"',h:"Vim swap files leak source"},
+ {c:"Backup & Temp",q:'filetype:orig inurl:config',h:"Original-file backups"},
+ {c:"Backup & Temp",q:'filetype:save intext:password',h:"Editor save files"},
+ {c:"Backup & Temp",q:'filetype:tmp intext:password',h:"Temp files"},
+ {c:"Backup & Temp",q:'filetype:zip inurl:backup',h:"Zipped backups"},
+ {c:"Backup & Temp",q:'filetype:tar.gz inurl:backup',h:"Compressed backups"},
+ {c:"Backup & Temp",q:'filetype:tgz "backup"',h:"Compressed backups"},
+ {c:"Backup & Temp",q:'"index of" "backup" filetype:zip',h:"Backup zips inside listings"},
+ {c:"DB & SQL Dumps",q:'filetype:sql "INSERT INTO" "password"',h:"SQL dumps containing password columns"},
+ {c:"DB & SQL Dumps",q:'filetype:sql "CREATE TABLE" "users"',h:"Schema + user data dumps"},
+ {c:"DB & SQL Dumps",q:'filetype:sql "dump" {TARGET}',h:"Target-specific dumps"},
+ {c:"DB & SQL Dumps",q:'filetype:sqlite "CREATE TABLE"',h:"SQLite database files"},
+ {c:"DB & SQL Dumps",q:'filetype:db intext:password',h:"Raw DB files"},
+ {c:"DB & SQL Dumps",q:'filetype:sqlite3 intext:password',h:"SQLite3 files"},
+ {c:"DB & SQL Dumps",q:'filetype:mdb "password"',h:"Access databases"},
+ {c:"DB & SQL Dumps",q:'filetype:accdb intext:password',h:"Access 2007+ databases"},
+ {c:"DB & SQL Dumps",q:'"index of" "database" filetype:sql',h:"Dumps inside listings"},
+ {c:"Credentials & Keys",q:'filetype:xls inurl:password',h:"Excel files named password*"},
+ {c:"Credentials & Keys",q:'filetype:xlsx "username" "password"',h:"Spreadsheets with credential columns"},
+ {c:"Credentials & Keys",q:'filetype:csv "username,password"',h:"CSV credential exports"},
+ {c:"Credentials & Keys",q:'filetype:txt intext:password inurl:admin',h:"Plaintext notes in admin dirs"},
+ {c:"Credentials & Keys",q:'"BEGIN RSA PRIVATE KEY" filetype:pem',h:"Exposed RSA private keys"},
+ {c:"Credentials & Keys",q:'"BEGIN OPENSSH PRIVATE KEY" filetype:key',h:"Exposed SSH private keys"},
+ {c:"Credentials & Keys",q:'filetype:ppk "private key"',h:"PuTTY private keys"},
+ {c:"Credentials & Keys",q:'"aws_access_key_id" filetype:txt',h:"AWS access key pairs"},
+ {c:"Credentials & Keys",q:'"AKIA" filetype:csv',h:"AWS key IDs in CSVs"},
+ {c:"Credentials & Keys",q:'"-----BEGIN PGP PRIVATE KEY BLOCK-----"',h:"PGP private keys"},
+ {c:"Git / VCS",q:'inurl:".git" "index of"',h:"Open .git directories"},
+ {c:"Git / VCS",q:'"index of" ".git"',h:"Git dir listings"},
+ {c:"Git / VCS",q:'inurl:".git/config"',h:"Direct .git/config fetch"},
+ {c:"Git / VCS",q:'inurl:".git/HEAD"',h:"Confirms .git exposure"},
+ {c:"Git / VCS",q:'inurl:".svn" "index of"',h:"SVN metadata exposure"},
+ {c:"Git / VCS",q:'inurl:".hg" "index of"',h:"Mercurial metadata exposure"},
+ {c:"Git / VCS",q:'inurl:"/.env" filetype:env',h:"Env files in webroot"},
+ {c:"Logs & Debug",q:'filetype:log intext:password',h:"Logs with plaintext creds"},
+ {c:"Logs & Debug",q:'inurl:error.log',h:"Error logs"},
+ {c:"Logs & Debug",q:'intitle:"index of" "logs"',h:"Log dirs in listings"},
+ {c:"Logs & Debug",q:'filetype:log "root:"',h:"System logs with user entries"},
+ {c:"Logs & Debug",q:'filetype:log "DEBUG" inurl:log',h:"Debug logs"},
+ {c:"Logs & Debug",q:'intitle:"index of" "access.log"',h:"Web access logs"},
+ {c:"Logs & Debug",q:'filetype:log inurl:apache',h:"Apache logs"},
+ {c:"Logs & Debug",q:'inurl:phpinfo.php intitle:phpinfo',h:"phpinfo pages"},
+ {c:"Sensitive Docs",q:'filetype:pdf inurl:confidential',h:"Confidential PDFs"},
+ {c:"Sensitive Docs",q:'filetype:doc inurl:budget',h:"Budget documents"},
+ {c:"Sensitive Docs",q:'filetype:xls inurl:salary',h:"Salary spreadsheets"},
+ {c:"Sensitive Docs",q:'filetype:docx intext:"internal use only"',h:"Internal documents"},
+ {c:"Sensitive Docs",q:'filetype:pdf intext:"network diagram"',h:"Infrastructure diagrams"},
+ {c:"Sensitive Docs",q:'filetype:eml intext:password',h:"Email exports"},
+ {c:"Sensitive Docs",q:'filetype:pst inurl:backup',h:"Outlook PST backups"},
+ {c:"Sensitive Docs",q:'filetype:pdf "penetration test report"',h:"Old pentest reports (goldmine)"},
+ {c:"Cloud & Ops",q:'site:s3.amazonaws.com intext:password',h:"Open S3 buckets"},
+ {c:"Cloud & Ops",q:'site:blob.core.windows.net intext:password',h:"Open Azure blobs"},
+ {c:"Cloud & Ops",q:'inurl:jenkins "Manage Jenkins"',h:"Jenkins dashboards"},
+ {c:"Cloud & Ops",q:'intitle:"phpMyAdmin" inurl:index',h:"Exposed phpMyAdmin"},
+ {c:"Cloud & Ops",q:'inurl:kibana intitle:kibana',h:"Kibana dashboards"},
+ {c:"Cloud & Ops",q:'intitle:"swagger" inurl:api',h:"Swagger/API docs"},
+ {c:"Cloud & Ops",q:'inurl:grafana intitle:grafana',h:"Grafana dashboards"},
+ {c:"Cloud & Ops",q:'filetype:yaml inurl:kubeconfig',h:"Kubernetes kubeconfigs"}
+];
+
+const cats=[...new Set(DORKS.map(d=>d.c))];
+let state=load();
+
+function load(){try{const s=JSON.parse(localStorage.getItem(STORE));if(s&&typeof s==="object"&&s.done)return{done:s.done||{},notes:s.notes||{}};}catch(e){}return{done:{},notes:{}};}
+function save(){localStorage.setItem(STORE,JSON.stringify(state));}
+
+const root=document.getElementById("cats");
+const targetEl=document.getElementById("target");
+const filterEl=document.getElementById("filter");
+const hideDoneEl=document.getElementById("hideDone");
+const overallPct=document.getElementById("overallPct");
+const overallBar=document.getElementById("overallBar");
+const visibleCount=document.getElementById("visibleCount");
+const exportBtn=document.getElementById("exportBtn");
+const resetBtn=document.getElementById("resetBtn");
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function resolve(q){const t=targetEl.value.trim();return t?q.replace(/\{TARGET\}/g,t):q.replace(/\s*\{TARGET\}/g,"");}
+function engUrl(q,engine){const base=engine==="bing"?"https://www.bing.com/search?q=":"https://www.google.com/search?q=";return base+encodeURIComponent(q);}
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);
+  return new Promise(function(res){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);res();});
+}
+
+function render(){
+  const t=targetEl.value.trim();
+  const f=filterEl.value.toLowerCase();
+  const hide=hideDoneEl.checked;
+  root.innerHTML="";
+  let vis=0;
+  cats.forEach(cat=>{
+    const items=DORKS.map((d,i)=>({d,i})).filter(x=>x.d.c===cat);
+    const doneCnt=items.filter(x=>state.done[x.i]).length;
+    const pct=Math.round(doneCnt/items.length*100);
+    let rows="";
+    items.forEach(function(x){
+      const d=x.d,i=x.i;
+      const isDone=!!state.done[i];
+      const hay=(d.q+" "+d.h).toLowerCase();
+      if((f&&!hay.includes(f))||(hide&&isDone))return;
+      vis++;
+      const disp=d.q.replace(/\{TARGET\}/g,t?`<span class="tgt">${esc(t)}</span>`:`<span class="tgt">{TARGET}</span>`);
+      rows+=`<div class="dork${isDone?" done":""}" data-i="${i}">
+        <input type="checkbox"${isDone?" checked":""} aria-label="mark as checked">
+        <div class="body">
+          <code>${disp}</code>
+          <div class="hint">${esc(d.h)}</div>
+          <div class="actions">
+            <a class="btn mini" target="_blank" rel="noopener" href="${engUrl(resolve(d.q))}">Google</a>
+            <a class="btn mini" target="_blank" rel="noopener" href="${engUrl(resolve(d.q),"bing")}">Bing</a>
+            <button class="btn mini copybtn" type="button">Copy</button>
+          </div>
+          <textarea placeholder="Findings / notes…">${esc(state.notes[i]||"")}</textarea>
+        </div>
+      </div>`;
+    });
+    if(!rows)return;
+    const sec=document.createElement("div");
+    sec.className="cat";
+    sec.innerHTML=`<h2>${esc(cat)} <span class="count">${doneCnt}/${items.length} · ${pct}%</span>
+      <span class="catops"><button class="catcheck" data-cat="${esc(cat)}" data-val="1" type="button">check all</button> /
+      <button class="catcheck" data-cat="${esc(cat)}" data-val="0" type="button">clear</button></span></h2>
+      <div class="catbar"><div style="width:${pct}%"></div></div>${rows}`;
+    root.appendChild(sec);
+  });
+  const total=DORKS.length;
+  const doneTotal=DORKS.filter((d,i)=>state.done[i]).length;
+  const p=Math.round(doneTotal/total*100);
+  overallPct.textContent=`${doneTotal} / ${total} (${p}%)`;
+  overallBar.style.width=p+"%";
+  visibleCount.textContent=`${vis} visible`;
+}
+
+root.addEventListener("change",function(e){
+  const row=e.target.closest(".dork");
+  if(!row)return;
+  const i=+row.dataset.i;
+  if(e.target.type==="checkbox"){state.done[i]=e.target.checked;save();render();}
+  else if(e.target.tagName==="TEXTAREA"){state.notes[i]=e.target.value;save();}
+});
+root.addEventListener("click",function(e){
+  const cb=e.target.closest(".catcheck");
+  if(cb){
+    const val=cb.dataset.val==="1";
+    DORKS.forEach(function(d,i){if(d.c===cb.dataset.cat)state.done[i]=val;});
+    save();render();return;
+  }
+  if(e.target.classList.contains("copybtn")){
+    const row=e.target.closest(".dork");
+    if(!row)return;
+    const text=resolve(DORKS[+row.dataset.i].q);
+    copyText(text).then(function(){e.target.textContent="Copied";setTimeout(function(){e.target.textContent="Copy";},1200);});
+  }
+});
+[targetEl,filterEl].forEach(function(el){el.addEventListener("input",render);});
+hideDoneEl.addEventListener("change",render);
+exportBtn.addEventListener("click",function(){
+  const data={exported:new Date().toISOString(),target:targetEl.value.trim(),dorks:DORKS.map(function(d,i){return{category:d.c,dork:d.q,done:!!state.done[i],notes:state.notes[i]||""};})};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="dork-portal-export.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+resetBtn.addEventListener("click",function(){
+  if(confirm("Reset all progress and notes?")){state={done:{},notes:{}};save();render();}
+});
+render();
+</script>
+</body>
+</html>

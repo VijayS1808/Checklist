@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Server-Side Vulnerabilities Master Checklist</title>
+<style>
+:root{
+  --bg:#0a0e17; --surface:#111827; --surface2:#1a2236; --surface3:#243056;
+  --border:#2a3a5c; --primary:#00d4aa; --primary-dim:#00997a;
+  --accent:#7c3aed; --accent-light:#a78bfa; --danger:#ef4444; --warning:#f59e0b;
+  --orange:#f97316; --text:#e2e8f0; --text-muted:#8892a5; --text-dim:#5a6478;
+  --shadow:0 4px 24px rgba(0,0,0,.4); --radius:12px; --radius-sm:8px; --radius-xs:6px;
+}
+*{margin:0;padding:0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Inter',sans-serif;background:var(--bg);color:var(--text);padding:20px;min-height:100vh}
+.header{max-width:1400px;margin:0 auto 24px;background:linear-gradient(135deg,var(--surface),#0f1a2e);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;box-shadow:var(--shadow)}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px}
+.header h1{font-size:28px;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.5px}
+.header .subtitle{color:var(--text-muted);font-size:13px;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{padding:8px 18px;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;background:var(--surface2);color:var(--text)}
+.btn:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.btn-primary{background:var(--primary);color:#0a0e17}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.stats-bar{max-width:1400px;margin:0 auto 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;text-align:center}
+.stat-card .num{font-size:26px;font-weight:700;background:linear-gradient(135deg,var(--primary),var(--accent-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-card .label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.layout{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:300px 1fr;gap:20px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.sidebar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;height:fit-content;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto}
+.sidebar h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:14px}
+.cat-nav{display:flex;flex-direction:column;gap:2px}
+.cat-nav a{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-xs);font-size:12.5px;color:var(--text-muted);text-decoration:none;transition:all .15s}
+.cat-nav a:hover{background:var(--surface2);color:var(--text)}
+.cat-nav a.active{background:var(--surface3);color:var(--primary);border-left:3px solid var(--primary)}
+.cat-nav .nav-pct{margin-left:auto;font-size:11px;font-weight:600;color:var(--text-dim)}
+.cat-nav a.active .nav-pct{color:var(--primary)}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--surface3);flex-shrink:0}
+.nav-dot.done{background:var(--primary)}
+.nav-dot.partial{background:var(--warning)}
+.content{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;min-height:400px}
+.section-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.section-header h2{font-size:20px;font-weight:700}
+.section-header .meta{font-size:13px;color:var(--text-muted)}
+.section-progress-bar{width:100%;height:4px;background:var(--surface2);border-radius:2px;margin-top:4px;overflow:hidden}
+.section-progress-bar .fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--primary),var(--accent));transition:width .4s ease}
+.checklist-item{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:var(--radius-xs);transition:background .15s;border-bottom:1px solid rgba(42,58,92,.4)}
+.checklist-item:last-child{border-bottom:none}
+.checklist-item:hover{background:var(--surface2)}
+.checklist-item input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:2px solid var(--border);border-radius:4px;cursor:pointer;flex-shrink:0;margin-top:2px;transition:all .15s;position:relative}
+.checklist-item input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary)}
+.checklist-item input[type="checkbox"]:checked::after{content:'✓';position:absolute;top:-2px;left:2px;font-size:12px;font-weight:700;color:#0a0e17}
+.checklist-item .item-text{flex:1;font-size:14px;line-height:1.5}
+.checklist-item .num-badge{font-size:11px;color:var(--text-dim);background:var(--surface3);padding:1px 7px;border-radius:10px;flex-shrink:0;margin-top:2px}
+.checklist-item.checked .item-text{text-decoration:line-through;color:var(--text-dim)}
+.findings-area{margin-top:28px;padding-top:24px;border-top:1px solid var(--border)}
+.findings-area h3{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.findings-area h3 .count{font-size:13px;color:var(--text-muted);font-weight:400}
+.finding-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px;position:relative}
+.finding-card .finding-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.finding-card .finding-title{font-weight:600;font-size:14px}
+.finding-card .finding-severity{font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;text-transform:uppercase}
+.sev-critical{background:rgba(239,68,68,.2);color:var(--danger)}
+.sev-high{background:rgba(249,115,22,.2);color:var(--orange)}
+.sev-medium{background:rgba(245,158,11,.2);color:var(--warning)}
+.sev-low{background:rgba(137,146,165,.2);color:var(--text-muted)}
+.sev-info{background:rgba(124,58,237,.2);color:var(--accent-light)}
+.finding-card .finding-detail{font-size:13px;color:var(--text-muted)}
+.finding-card .finding-meta{font-size:11px;color:var(--text-dim);margin-top:6px}
+.finding-card .finding-del{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:16px}
+.finding-card .finding-del:hover{color:var(--danger)}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;max-width:480px;width:90%;box-shadow:var(--shadow)}
+.modal h3{font-size:18px;margin-bottom:16px}
+.modal p{color:var(--text-muted);font-size:14px}
+.modal .modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.hidden{display:none!important}
+.notes{margin-top:20px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;font-size:13px;color:var(--text-muted);line-height:1.6}
+.notes strong{color:var(--primary)}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-top">
+    <div>
+      <h1>🖥️ Server-Side Vulnerabilities Master Checklist</h1>
+      <div class="subtitle">
+        <span>SQLi · NoSQLi · RCE · SSTI · XXE · SSRF · LFI · Upload · Deserialization · Smuggling · Misconfig</span>
+        <span style="color:var(--text-dim)">·</span>
+        <span id="lastSaved">Saved: --</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-accent" onclick="showTargetModal()">🎯 Set Target</button>
+      <button class="btn btn-outline" onclick="showResetModal()">↺ Reset Progress</button>
+    </div>
+  </div>
+</header>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">Total Checks</div></div>
+  <div class="stat-card"><div class="num" id="statDone">0</div><div class="label">Completed</div></div>
+  <div class="stat-card"><div class="num" id="statPct">0%</div><div class="label">Overall Progress</div></div>
+  <div class="stat-card"><div class="num" id="statFindings">0</div><div class="label">Findings</div></div>
+  <div class="stat-card"><div class="num" id="statCatsDone">0</div><div class="label">Categories Done</div></div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <h3>🧩 Categories</h3>
+    <div class="cat-nav" id="catNav"></div>
+  </nav>
+  <main class="content">
+    <div id="catContent"></div>
+  </main>
+</div>
+
+<!-- TARGET MODAL -->
+<div class="modal-overlay hidden" id="targetModal">
+  <div class="modal">
+    <h3>🎯 Set Target</h3>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input type="text" id="targetInput" placeholder="e.g. example.com" style="flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 12px;color:var(--text);font-size:13px;">
+      <button class="btn btn-primary" onclick="setTarget()">Save</button>
+    </div>
+    <p style="margin-top:12px;">Current target: <strong id="targetDisplay" style="color:var(--primary);">None set</strong></p>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeTargetModal()">Close</button></div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay hidden" id="resetModal">
+  <div class="modal">
+    <h3>⚠️ Reset All Progress?</h3>
+    <p>This clears all checked items, findings, and target info. Cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeResetModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="resetAll()">Yes, Reset Everything</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CATEGORIES — Server-Side Vulnerabilities (comprehensive)
+// ============================================================
+const CATS=[
+{id:"c1",title:"SQL Injection (Server-Side)",items:[
+"Test every GET/POST parameter with quote break-out probes",
+"Test UNION-based extraction with column count matching",
+"Test error-based injection via database error messages",
+"Test boolean-based blind (conditional response differences)",
+"Test time-based blind (sleep / waitfor delays)",
+"Check stacked query support",
+"Test second-order SQLi (stored input used in later queries)",
+"Test SQLi in cookies and headers (X-Forwarded-For, Referer)",
+"Test SQLi in sorting/filtering parameters (ORDER BY)",
+"Test SQLi via LIKE wildcards in search",
+"Test SQLi in JSON/XML API request bodies",
+"Test numeric parameter injection without quotes",
+"Check ORM / parameterized-query bypass edge cases",
+"Test batch endpoints for array-based injection",
+"Test file import features for column/filename injection",
+"Identify DB type: MySQL, MSSQL, Oracle, PostgreSQL, SQLite",
+"Confirm findings manually before automated confirmation",
+"Document extraction with minimal data disclosure"
+]},
+{id:"c2",title:"NoSQL Injection",items:[
+"Test operator injection in JSON request bodies",
+"Test $ne / $gt / $regex / $where manipulation",
+"Check authentication bypass via operator injection",
+"Test array injection in parameter names",
+"Check JavaScript injection in $where clauses",
+"Test CouchDB / Elasticsearch query DSL injection",
+"Check query parameter operator injection",
+"Test nested logical operand manipulation ($or/$and)",
+"Check NoSQLi in search / autocomplete endpoints",
+"Test NoSQLi in API filters and sorting",
+"Verify impact: auth bypass vs extraction vs regex-bomb DoS",
+"Check injection against Redis / DynamoDB / Firebase patterns"
+]},
+{id:"c3",title:"Command Injection & RCE",items:[
+"Test parameters passed to shell-executing functions",
+"Test shell metacharacter and command chaining operators",
+"Test blind injection with delay-based probes",
+"Test out-of-band confirmation via DNS/HTTP callback",
+"Test injection in file names / processing pipelines",
+"Check email/header injection leading to command execution",
+"Test cron / scheduled-task name injection",
+"Check log poisoning → LFI → RCE chain",
+"Identify target OS (Windows vs Unix payload syntax)",
+"Test code injection vectors (eval-style functions)",
+"Check argument injection in invoked tools",
+"Test PHP-based RCE vectors (assert, preg_replace callbacks)",
+"Verify RCE with non-destructive commands only",
+"Test RCE via dangerous function in templates or callbacks"
+]},
+{id:"c4",title:"Server-Side Template Injection (SSTI)",items:[
+"Send arithmetic probes and detect calculated reflection",
+"Identify the template engine by syntax support and errors",
+"Test Python/Jinja2 engine surfaces",
+"Test PHP Twig/Smarty engine surfaces",
+"Test Java Freemarker/Velocity/Thymeleaf surfaces",
+"Test Node.js Handlebars/EJS/Pug surfaces",
+"Test Ruby ERB/Slim surfaces",
+"Check object attribute access and class traversal",
+"Test file read primitives via template internals",
+"Test command execution primitives (non-destructive proof)",
+"Test sandbox and filter escapes",
+"Check SSTI in email/notification templates",
+"Check SSTI in error and debug pages",
+"Check SSTI in PDF/HTML generation from templates"
+]},
+{id:"c5",title:"XXE & XML-Based Attacks",items:[
+"Test XML parsers: SOAP, REST XML bodies, document import",
+"Test entity expansion for local file disclosure",
+"Test blind XXE with out-of-band exfiltration",
+"Test error-based XXE",
+"Test XXE via SVG uploads",
+"Test XXE in DOCX/XLSX/PDF uploads",
+"Test XInclude processing",
+"Test SSRF via external entities (internal services, metadata)",
+"Test entity expansion / billion-laughs safely within scope",
+"Check DTD external subset loading",
+"Check if XML input is echoed unsanitized",
+"Confirm exfiltration path (direct, error, OOB, blind timing)"
+]},
+{id:"c6",title:"SSRF (Server-Side Request Forgery)",items:[
+"Map all server-side fetch features: URL inputs, webhooks, integrations, image/PDF generation",
+"Test URL inputs for internal IP/domain references",
+"Test protocol-level access (file, gopher, dict, ftp) where supported",
+"Test cloud metadata endpoints (AWS/Azure/GCP) via SSRF",
+"Test internal service probing (local port scan via SSRF)",
+"Test redirect-following behavior (open redirect → internal)",
+"Test DNS rebinding to bypass allowlists",
+"Test IPv6/encoded IP bypass techniques",
+"Check SSRF in PDF generators and HTML-to-image services",
+"Test URL parser inconsistencies (server vs library parsing)",
+"Check SSRF via XML/import features",
+"Test webhook/callback URL SSRF",
+"Verify exfiltration channel for blind SSRF",
+"Assess pivot potential: internal admin panels, databases, APIs"
+]},
+{id:"c7",title:"Path Traversal & File Inclusion",items:[
+"Test traversal sequences in file download/view parameters",
+"Test encoded traversal variants (double-encoding, Unicode)",
+"Test absolute path bypass techniques",
+"Test null-byte truncation where legacy parsing exists",
+"Test LFI → RCE via log poisoning chains",
+"Test LFI → RCE via proc/environment file access",
+"Check common parameters: page, file, template, view, path",
+"Test allowed-directory escape patterns",
+"Test Windows traversal variants",
+"Check PDF/export endpoints with path parameters",
+"Test RFI (remote file inclusion) where allow_url_include exists",
+"Check path disclosure via error messages",
+"Document readable file classes (config, keys, credentials)"
+]},
+{id:"c8",title:"File Upload & Server Processing",items:[
+"Test extension blacklist/whitelist bypass variations",
+"Test MIME type and Content-Type manipulation",
+"Test magic-byte / file-signature validation",
+"Test double extensions and trailing-character tricks",
+"Test path traversal in uploaded filenames",
+"Test archive uploads for path traversal / zip bombs",
+"Test SVG upload for stored XSS and XXE",
+"Test image processing engines for RCE chains",
+"Test office document processing for macro/XXE",
+"Test file size and dimension limit enforcement",
+"Test storage location: web root vs outside root",
+"Test direct file access and directory listing after upload",
+"Test cloud storage ACL/URL guessing for uploads",
+"Test filename character injection (headers, logs)"
+]},
+{id:"c9",title:"Insecure Deserialization",items:[
+"Test Java serialization via cookies/params for gadget chains",
+"Test PHP unserialize with gadget chain payloads",
+"Test .NET deserialization (BinaryFormatter, Json.NET settings)",
+"Test Python pickle / unsafe yaml.load usage",
+"Test Ruby Marshal.load from user input",
+"Check Node.js serialization packages for unsafe paths",
+"Test serialized objects in hidden form fields",
+"Test deserialization in session/cookie encodings",
+"Verify resulting RCE / file-read / auth-bypass impact",
+"Check version-specific gadget availability",
+"Confirm vulnerability without destructive payloads",
+"Check developer-facing deserialization endpoints"
+]},
+{id:"c10",title:"Server-Side Prototype Pollution",items:[
+"Test JSON body parameter pollution via special keys",
+"Test query-string prototype pollution",
+"Check pollution in headers/object-merge endpoints",
+"Verify polluted-sink effects (flags, status, auth metadata)",
+"Test gadget chains post-pollution for RCE or bypass",
+"Check mass assignment with prototype keys",
+"Test admin-boolean injection via polluted defaults",
+"Confirm DoS impact (crash on polluted objects)",
+"Check framework parsers for client-side vs server-side merge behavior"
+]},
+{id:"c11",title:"LDAP, XPath & Other Server Injections",items:[
+"Test LDAP injection in directory-backed auth/search",
+"Test XPath injection in XML query contexts",
+"Test CRLF injection in headers, redirects, and logs",
+"Test HTTP header injection via input parameters",
+"Test Host header injection (cache/poisoning, reset poisoning)",
+"Test email header injection in notification forms",
+"Test SSI (Server-Side Includes) injection",
+"Test IMAP/SMTP command injection",
+"Test log injection (newline forging in audit logs)",
+"Test JSONP endpoint injection on the server",
+"Test server-side regex DoS inputs",
+"Test string format injection in server-side rendering"
+]},
+{id:"c12",title:"HTTP Request Smuggling & Protocol Desync",items:[
+"Detect CL.TE (Content-Length vs Transfer-Encoding) conflicts",
+"Detect TE.CL conflicts",
+"Detect TE.TE obfuscation variants",
+"Test CL.0 (ignored Content-Length) desync",
+"Identify front-end/back-end parser differences",
+"Test smuggling via chunked encoding edge cases",
+"Assess impact: request queue poisoning, cache poisoning, auth bypass",
+"Test HTTP/2 → HTTP/1 downgrade desync",
+"Test HTTP/2 content-length / transfer-encoding anomalies",
+"Test header folding and whitespace confusion",
+"Verify with a safe canary (self-only impact review)",
+"Document the exact parser behaviors proven"
+]},
+{id:"c13",title:"Host Header & Web Cache Poisoning",items:[
+"Test Host header injection into response links",
+"Test host header poisoning of password reset links",
+"Check cache key vs cache body mismatch (unkeyed inputs)",
+"Test X-Forwarded-Host / X-Host override acceptance",
+"Test cache poisoning via arbitrary headers",
+"Test cache-key normalization bypass (port, scheme, case)",
+"Test CDN/WAF layer cache key confusion",
+"Test unkeyed cookie poisoning",
+"Check Vary header gaps enabling cross-tenant cache leaks",
+"Test cache poisoning with poisoned stored XSS payloads",
+"Verify victim cache purge/refresh cycle for re-hit",
+"Assess mass-impact via shared caches"
+]},
+{id:"c14",title:"Server-Side Auth & Session Handling",items:[
+"Test session token entropy and predictability server-side",
+"Test session fixation and pre-auth session injection",
+"Check server-side session invalidation on password change",
+"Test logout actually revoking server-side sessions",
+"Check concurrent session enforcement server-side",
+"Test JWT algorithm confusion (none, HS/RS) server-side",
+"Test JWT weak-secret and key-injection handling",
+"Check token expiry and refresh validation server-side",
+"Test OAuth state/PKCE enforcement server-side",
+"Check SSO/SAML assertion validation server-side",
+"Test account lockout and brute-force protection server-side",
+"Check credential verification timing (user enumeration)",
+"Test password policy enforcement server-side",
+"Check 2FA/MFA enforcement server-side"
+]},
+{id:"c15",title:"Server-Side Authorization & Access Control",items:[
+"Test vertical privilege escalation server-side",
+"Test horizontal privilege escalation server-side",
+"Check object-level authorization on every endpoint",
+"Test function-level access control gaps",
+"Check admin role checks on server (not client) side",
+"Test JWT/claim-based privilege manipulation",
+"Test mass assignment of privileged fields server-side",
+"Check authorization on sub-resources and nested routes",
+"Test API version differences in authorization",
+"Check authorization on batch/bulk endpoints",
+"Test access control on exports, reports, and admin endpoints",
+"Verify server-side enforcement of client-hidden features",
+"Test cross-tenant authorization boundaries"
+]},
+{id:"c16",title:"Server Misconfiguration & Service Exposure",items:[
+"Check directory listing enabled server-side",
+"Test exposed configuration and backup files",
+"Check verbose error messages and stack traces",
+"Test debug/devel modes enabled in production",
+"Check default credentials on admin panels",
+"Test unnecessary HTTP methods (TRACE, PUT, DELETE)",
+"Check server version and banner disclosure",
+"Test exposed actuator / health / metrics endpoints",
+"Check exposed internal tools (phpinfo, test pages)",
+"Test database/NoSQL service exposure (3306, 5432, 27017)",
+"Check caching systems exposure (Redis, Memcached)",
+"Test container/orchestration API exposure (Docker, Kubernetes)",
+"Check cloud metadata misconfiguration server-side",
+"Test backup/staging environments in production"
+]},
+{id:"c17",title:"Server-Side TLS & Crypto Weaknesses",items:[
+"Test weak TLS protocol support (SSLv3, TLS 1.0/1.1)",
+"Check weak cipher suites and export ciphers",
+"Test certificate validity, expiry, and chain issues",
+"Check certificate hostname mismatches",
+"Test HSTS presence and preload eligibility",
+"Check known TLS attacks (Heartbleed, POODLE, DROWN, BEAST)",
+"Test TLS renegotiation behavior",
+"Check insecure DH parameters (Logjam)",
+"Test SWEET32-style 64-bit cipher usage",
+"Verify certificate transparency logging",
+"Check server-side crypto implementation (weak hashing, predictable tokens)",
+"Test padding oracles / decryption-verification bugs where applicable"
+]},
+{id:"c18",title:"API Server-Side, WebSocket & Email Injection",items:[
+"Test REST API server-side validation gaps",
+"Test GraphQL resolver-level authorization",
+"Check server-side rate limiting on API endpoints",
+"Test API error handling leaking internals",
+"Check WebSocket message handling server-side",
+"Test WebSocket origin validation server-side",
+"Check WebSocket subscribe/state isolation",
+"Test email header/body injection via input fields",
+"Check mail server open-relay behavior",
+"Test SMTP injection in notification features",
+"Verify server-side spam/notification abuse protections",
+"Test server-side template rendering in API responses"
+]}
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state={checked:{},target:"",findings:[]};
+
+function defaultState(){
+  const s={checked:{},target:"",findings:[]};
+  CATS.forEach(c=>{s.checked[c.id]={};});
+  return s;
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem("sv_checklist_state");
+    if(raw){
+      const p=JSON.parse(raw);
+      state.checked=p.checked||{}; state.target=p.target||""; state.findings=p.findings||[];
+      CATS.forEach(c=>{if(!state.checked[c.id])state.checked[c.id]={};});
+    } else state=defaultState();
+  }catch(e){state=defaultState();}
+  if(!Array.isArray(state.findings))state.findings=[];
+}
+function saveState(){
+  localStorage.setItem("sv_checklist_state",JSON.stringify({checked:state.checked,target:state.target,findings:state.findings}));
+  document.getElementById("lastSaved").textContent="Saved: "+new Date().toLocaleTimeString();
+}
+function countDone(id){return state.checked[id]?Object.keys(state.checked[id]).length:0;}
+function escHtml(s){if(!s)return '';const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+// ============================================================
+// RENDER
+// ============================================================
+let activeCat=0;
+
+function renderNav(){
+  const nav=document.getElementById("catNav");
+  nav.innerHTML="";
+  CATS.forEach((c,i)=>{
+    const total=c.items.length, done=countDone(c.id);
+    const pct=total>0?Math.round(done/total*100):0;
+    let dot="empty"; if(done===total&&total>0)dot="done"; else if(done>0)dot="partial";
+    const a=document.createElement("a");
+    a.href="#"; a.className=i===activeCat?"active":"";
+    a.innerHTML=`<span class="nav-dot ${dot}"></span><span>${c.title}</span><span class="nav-pct">${pct}%</span>`;
+    a.addEventListener("click",e=>{e.preventDefault();activeCat=i;renderAll();});
+    nav.appendChild(a);
+  });
+}
+
+function renderContent(){
+  const c=CATS[activeCat];
+  const total=c.items.length, done=countDone(c.id);
+  const pct=total>0?Math.round(done/total*100):0;
+  let html=`
+    <div class="section-header">
+      <div>
+        <h2>${c.title}</h2>
+        <div class="meta">${done} / ${total} checks completed · ${pct}%</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="addFindingForCat('${c.id}')">+ Add Finding</button>
+    </div>
+    <div class="section-progress-bar"><div class="fill" style="width:${pct}%"></div></div>
+    <div style="margin-top:16px;">`;
+  c.items.forEach((item,i)=>{
+    const checked=state.checked[c.id]&&state.checked[c.id][i]?true:false;
+    html+=`<div class="checklist-item ${checked?'checked':''}">
+      <input type="checkbox" data-cat="${c.id}" data-idx="${i}" ${checked?'checked':''}>
+      <div class="item-text">${escHtml(item)}</div>
+      <span class="num-badge">${i+1}</span>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  // Findings
+  const findings=state.findings.map((f,gi)=>({...f,gi})).filter(f=>f.catId===c.id);
+  html+=`<div class="findings-area"><h3>📝 Findings <span class="count">(${findings.length})</span></h3>`;
+  if(findings.length===0){
+    html+=`<p style="color:var(--text-dim);font-size:13px;">No findings recorded for this category yet.</p>`;
+  }else{
+    findings.forEach(f=>{
+      const sev=f.severity?`sev-${f.severity.toLowerCase()}`:"sev-info";
+      html+=`<div class="finding-card">
+        <button class="finding-del" onclick="deleteFinding(${f.gi})" title="Delete">✕</button>
+        <div class="finding-header">
+          <span class="finding-title">${escHtml(f.title)}</span>
+          <span class="finding-severity ${sev}">${escHtml(f.severity||'Info')}</span>
+        </div>
+        <div class="finding-detail">${escHtml(f.detail||'No details')}</div>
+        <div class="finding-meta">${new Date(f.timestamp).toLocaleString()} · ${c.title}</div>
+      </div>`;
+    });
+  }
+  html+=`</div>`;
+
+  html+=`<div class="notes"><strong>💡 Server-side mindset:</strong> The browser is untrusted — every check must hold server-side. Prioritize <strong>data access</strong> (SQLi, NoSQLi, SSRF, LFI) and <strong>code execution</strong> (RCE, SSTI, deserialization, upload) chains first, then <strong>state manipulation</strong> (auth, authorization, cache). Map each finding to CWE: SQLi=CWE-89, SSTI=CWE-1336, SSRF=CWE-918, LFI=CWE-98, Deserialization=CWE-502, Smuggling=CWE-436.</div>`;
+
+  document.getElementById("catContent").innerHTML=html;
+
+  document.querySelectorAll('#catContent input[type="checkbox"]').forEach(cb=>{
+    cb.addEventListener('change',function(){
+      const cid=this.dataset.cat, idx=parseInt(this.dataset.idx);
+      if(!state.checked[cid])state.checked[cid]={};
+      if(this.checked)state.checked[cid][idx]=true; else delete state.checked[cid][idx];
+      saveState(); renderAll();
+    });
+  });
+}
+
+function renderStats(){
+  let total=0,done=0,catsDone=0;
+  CATS.forEach(c=>{
+    total+=c.items.length;
+    const d=countDone(c.id); done+=d;
+    if(d===c.items.length&&c.items.length>0)catsDone++;
+  });
+  const pct=total>0?Math.round(done/total*100):0;
+  document.getElementById("statTotal").textContent=total;
+  document.getElementById("statDone").textContent=done;
+  document.getElementById("statPct").textContent=pct+"%";
+  document.getElementById("statFindings").textContent=state.findings.length;
+  document.getElementById("statCatsDone").textContent=catsDone+"/"+CATS.length;
+}
+function renderTarget(){
+  const el=document.getElementById("targetDisplay");
+  if(el)el.textContent=state.target||"None set";
+}
+function renderAll(){renderNav();renderContent();renderStats();renderTarget();}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function showTargetModal(){document.getElementById("targetModal").classList.remove("hidden");document.getElementById("targetInput").value=state.target||"";}
+function closeTargetModal(){document.getElementById("targetModal").classList.add("hidden");}
+function setTarget(){state.target=document.getElementById("targetInput").value.trim()||"None set";saveState();closeTargetModal();renderAll();}
+function showResetModal(){document.getElementById("resetModal").classList.remove("hidden");}
+function closeResetModal(){document.getElementById("resetModal").classList.add("hidden");}
+function resetAll(){state=defaultState();saveState();closeResetModal();renderAll();}
+function addFindingForCat(catId){
+  const title=prompt("Finding title:"); if(!title||!title.trim())return;
+  const sev=prompt("Severity (Critical/High/Medium/Low/Info):")||"Info";
+  const detail=prompt("Description / reproduction steps / impact:")||"";
+  state.findings.push({catId,title:title.trim(),severity:sev.trim(),detail:detail.trim(),timestamp:Date.now()});
+  saveState(); renderAll();
+}
+function deleteFinding(gi){
+  if(gi>=0&&gi<state.findings.length){
+    if(confirm('Delete finding "'+state.findings[gi].title+'"?')){
+      state.findings.splice(gi,1); saveState(); renderAll();
+    }
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadState(); renderAll();
+</script>
+</body>
+</html>

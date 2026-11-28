@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Bounty Master Checklist Portal</title>
+    <style>
+        :root {
+            --bg: #0a0e17;
+            --surface: #111827;
+            --surface2: #1a2236;
+            --surface3: #243056;
+            --border: #2a3a5c;
+            --primary: #00d4aa;
+            --primary-dim: #00997a;
+            --accent: #7c3aed;
+            --accent-light: #a78bfa;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --orange: #f97316;
+            --text: #e2e8f0;
+            --text-muted: #8892a5;
+            --text-dim: #5a6478;
+            --shadow: 0 4px 24px rgba(0,0,0,0.4);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-xs: 6px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+        ::-webkit-scrollbar { width:6px; }
+        ::-webkit-scrollbar-track { background:transparent; }
+        ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            max-width: 1400px; margin: 0 auto 24px;
+            background: linear-gradient(135deg, var(--surface) 0%, #0f1a2e 100%);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px 32px;
+            box-shadow: var(--shadow);
+        }
+        .header-top {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            flex-wrap: wrap; gap: 16px;
+        }
+        .header h1 {
+            font-size: 28px; font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent-light));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+        .header .subtitle {
+            color: var(--text-muted); font-size: 13px; margin-top: 4px;
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .header .subtitle span { -webkit-text-fill-color: var(--text-muted); }
+        .header-actions {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+        }
+        .btn {
+            padding: 8px 18px; border: none; border-radius: var(--radius-sm);
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+            background: var(--surface2); color: var(--text);
+        }
+        .btn:hover { filter: brightness(1.2); transform: translateY(-1px); }
+        .btn-primary { background: var(--primary); color: #0a0e17; }
+        .btn-primary:hover { background: var(--primary-dim); }
+        .btn-accent { background: var(--accent); color: #fff; }
+        .btn-accent:hover { background: #6d28d9; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); }
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+        /* ===== STATS BAR ===== */
+        .stats-bar {
+            max-width: 1400px; margin: 0 auto 20px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+        }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 18px;
+            text-align: center;
+        }
+        .stat-card .num {
+            font-size: 26px; font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--accent-light));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .stat-card .label {
+            font-size: 11px; color: var(--text-muted); text-transform: uppercase;
+            letter-spacing: 0.5px; margin-top: 2px;
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        .layout {
+            max-width: 1400px; margin: 0 auto;
+            display: grid; grid-template-columns: 280px 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            height: fit-content;
+            position: sticky; top: 20px;
+        }
+        .sidebar h3 {
+            font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--text-muted); margin-bottom: 14px;
+        }
+        .phase-nav {
+            display: flex; flex-direction: column; gap: 2px;
+        }
+        .phase-nav a {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 12px; border-radius: var(--radius-xs);
+            font-size: 13px; color: var(--text-muted); text-decoration: none;
+            transition: all 0.15s;
+        }
+        .phase-nav a:hover { background: var(--surface2); color: var(--text); }
+        .phase-nav a.active {
+            background: var(--surface3); color: var(--primary);
+            border-left: 3px solid var(--primary);
+        }
+        .phase-nav .nav-pct {
+            margin-left: auto; font-size: 11px; font-weight: 600;
+            color: var(--text-dim);
+        }
+        .phase-nav a.active .nav-pct { color: var(--primary); }
+        .nav-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--surface3); flex-shrink: 0;
+        }
+        .nav-dot.done { background: var(--primary); }
+        .nav-dot.partial { background: var(--warning); }
+        .nav-dot.empty { background: var(--surface3); }
+
+        /* ===== CONTENT ===== */
+        .content {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            min-height: 400px;
+        }
+
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px;
+            margin-bottom: 20px; padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .section-header h2 {
+            font-size: 20px; font-weight: 700;
+        }
+        .section-header .phase-meta {
+            font-size: 13px; color: var(--text-muted);
+        }
+        .section-progress-bar {
+            width: 100%; height: 4px; background: var(--surface2);
+            border-radius: 2px; margin-top: 4px; overflow: hidden;
+        }
+        .section-progress-bar .fill {
+            height: 100%; border-radius: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 0.4s ease;
+        }
+
+        .checklist-item {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 10px 12px; border-radius: var(--radius-xs);
+            transition: background 0.15s;
+            border-bottom: 1px solid rgba(42,58,92,0.4);
+        }
+        .checklist-item:last-child { border-bottom: none; }
+        .checklist-item:hover { background: var(--surface2); }
+
+        .checklist-item input[type="checkbox"] {
+            appearance: none; -webkit-appearance: none;
+            width: 18px; height: 18px;
+            border: 2px solid var(--border);
+            border-radius: 4px; cursor: pointer;
+            flex-shrink: 0; margin-top: 2px;
+            transition: all 0.15s;
+            position: relative;
+        }
+        .checklist-item input[type="checkbox"]:checked {
+            background: var(--primary); border-color: var(--primary);
+        }
+        .checklist-item input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute; top: -2px; left: 2px;
+            font-size: 12px; font-weight: 700; color: #0a0e17;
+        }
+
+        .checklist-item .item-text {
+            flex: 1; font-size: 14px; line-height: 1.5;
+        }
+        .checklist-item .item-text small {
+            display: block; color: var(--text-dim); font-size: 12px; margin-top: 1px;
+        }
+        .checklist-item .item-tools {
+            font-size: 11px; color: var(--primary-dim); margin-top: 3px;
+        }
+        .checklist-item.checked .item-text {
+            text-decoration: line-through; color: var(--text-dim);
+        }
+
+        /* ===== FINDINGS ===== */
+        .findings-area {
+            margin-top: 28px; padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+        .findings-area h3 {
+            font-size: 16px; margin-bottom: 12px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .findings-area h3 .count {
+            font-size: 13px; color: var(--text-muted); font-weight: 400;
+        }
+
+        .finding-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px; margin-bottom: 10px;
+            position: relative;
+        }
+        .finding-card .finding-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 6px;
+        }
+        .finding-card .finding-title {
+            font-weight: 600; font-size: 14px;
+        }
+        .finding-card .finding-severity {
+            font-size: 11px; font-weight: 700; padding: 2px 10px;
+            border-radius: 20px; text-transform: uppercase;
+        }
+        .sev-critical { background: rgba(239,68,68,0.2); color: var(--danger); }
+        .sev-high { background: rgba(249,115,22,0.2); color: var(--orange); }
+        .sev-medium { background: rgba(245,158,11,0.2); color: var(--warning); }
+        .sev-low { background: rgba(137,146,165,0.2); color: var(--text-muted); }
+        .sev-info { background: rgba(124,58,237,0.2); color: var(--accent-light); }
+
+        .finding-card .finding-detail {
+            font-size: 13px; color: var(--text-muted);
+        }
+        .finding-card .finding-meta {
+            font-size: 11px; color: var(--text-dim); margin-top: 6px;
+        }
+        .finding-card .finding-del {
+            position: absolute; top: 10px; right: 12px;
+            background: none; border: none; color: var(--text-dim);
+            cursor: pointer; font-size: 16px;
+        }
+        .finding-card .finding-del:hover { color: var(--danger); }
+
+        .add-finding-form {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 10px; margin-top: 12px;
+        }
+        .add-finding-form input, .add-finding-form select, .add-finding-form textarea {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius-xs); padding: 9px 12px;
+            color: var(--text); font-size: 13px;
+            font-family: inherit;
+        }
+        .add-finding-form textarea {
+            grid-column: 1 / -1; resize: vertical; min-height: 60px;
+        }
+        .add-finding-form .btn { grid-column: 1 / -1; justify-content: center; }
+
+        /* ===== TARGET SETUP ===== */
+        .target-setup {
+            background: var(--surface2); border-radius: var(--radius-sm);
+            padding: 16px; margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+        .target-setup .target-row {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+        }
+        .target-setup input {
+            flex: 1; min-width: 200px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius-xs); padding: 8px 12px;
+            color: var(--text); font-size: 13px;
+        }
+        .target-setup .target-display {
+            font-size: 14px; padding: 6px 0;
+        }
+        .target-setup .target-display strong { color: var(--primary); }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.6);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; backdrop-filter: blur(4px);
+        }
+        .modal {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px; max-width: 480px; width: 90%;
+            box-shadow: var(--shadow);
+        }
+        .modal h3 { font-size: 18px; margin-bottom: 16px; }
+        .modal .modal-actions { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="header">
+    <div class="header-top">
+        <div>
+            <h1>🛡️ Bug Bounty Master Checklist</h1>
+            <div class="subtitle">
+                <span>From Reconnaissance to Vulnerability Discovery</span>
+                <span style="color:var(--text-dim)">·</span>
+                <span>Complete Methodology Guide 2026</span>
+                <span style="color:var(--text-dim)">·</span>
+                <span id="lastSaved">Saved: --</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-accent" onclick="showTargetModal()">🎯 Set Target</button>
+            <button class="btn btn-outline" onclick="showResetModal()">↺ Reset Progress</button>
+        </div>
+    </div>
+</header>
+
+<!-- ===== STATS ===== -->
+<div class="stats-bar" id="statsBar">
+    <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">Total Items</div></div>
+    <div class="stat-card"><div class="num" id="statDone">0</div><div class="label">Completed</div></div>
+    <div class="stat-card"><div class="num" id="statPct">0%</div><div class="label">Overall Progress</div></div>
+    <div class="stat-card"><div class="num" id="statFindings">0</div><div class="label">Findings</div></div>
+    <div class="stat-card"><div class="num" id="statPhasesDone">0</div><div class="label">Phases Done</div></div>
+</div>
+
+<!-- ===== LAYOUT ===== -->
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar" id="sidebar">
+        <h3>📋 Phases</h3>
+        <div class="phase-nav" id="phaseNav"></div>
+    </nav>
+
+    <!-- CONTENT -->
+    <main class="content" id="mainContent">
+        <div id="phaseContent"></div>
+    </main>
+
+</div>
+
+<!-- ===== TARGET MODAL ===== -->
+<div class="modal-overlay hidden" id="targetModal">
+    <div class="modal">
+        <h3>🎯 Set Target</h3>
+        <div class="target-setup" style="border:none;padding:0;background:none;">
+            <div class="target-row">
+                <input type="text" id="targetInput" placeholder="e.g. example.com, *.example.com" />
+                <button class="btn btn-primary" onclick="setTarget()">Save</button>
+            </div>
+            <div style="margin-top:10px;font-size:13px;color:var(--text-muted);">
+                Current target: <strong id="targetDisplay" style="color:var(--primary);">None set</strong>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeTargetModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== RESET MODAL ===== -->
+<div class="modal-overlay hidden" id="resetModal">
+    <div class="modal">
+        <h3>⚠️ Reset All Progress?</h3>
+        <p style="color:var(--text-muted);font-size:14px;">
+            This will clear all checked items, findings, and target information.
+            This action cannot be undone.
+        </p>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeResetModal()">Cancel</button>
+            <button class="btn btn-danger" onclick="resetAll()">Yes, Reset Everything</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// DATA — All 14 Phases with their checklist items
+// ============================================================
+const PHASES = [
+    { id: "phase1", title: "Target Scoping & Program Analysis", short: "Scoping", items: [
+        "Read the full program policy and terms",
+        "Identify in-scope and out-of-scope domains/URLs",
+        "Check for wildcard scope definitions",
+        "Note any restricted endpoints or functionality",
+        "Identify prohibited testing types",
+        "Check rate limiting and testing frequency restrictions",
+        "Verify safe harbor policy and legal protections",
+        "Note required proof-of-concept standards",
+        "Create target inventory spreadsheet",
+        "Document all in-scope root domains",
+        "Identify primary vs. secondary targets",
+        "Map authentication requirements per endpoint",
+        "Check HackerOne/BBP disclosure timeline",
+        "Configure Burp Suite / OWASP ZAP with target scope",
+        "Set up dedicated testing accounts (multiple roles)"
+    ]},
+    { id: "phase2", title: "Passive Reconnaissance", short: "Passive Recon", items: [
+        "Query WHOIS records for registration details",
+        "Check domain history and previous registrars",
+        "Query TXT records for SPF, DKIM, DMARC policies",
+        "Identify related domains via organization links",
+        "Query Certificate Transparency logs (CRT.sh)",
+        "Enumerate from AlienVault OTX",
+        "Query PassiveTotal / RiskIQ for subdomain data",
+        "Use Amass passive enumeration mode",
+        "Query Shodan for indexed subdomains",
+        "Use Sublist3r with all passive sources",
+        "Check Chaos by ProjectDiscovery",
+        "Use GitHub code search for subdomain references",
+        "Search GitLab, Bitbucket for exposed subdomains",
+        "Check SecurityTrails historical DNS data",
+        "Query VirusTotal for subdomain relationships",
+        "Use Findomain with all passive sources",
+        "Check Wayback Machine for subdomain references",
+        "Query HackerTarget, DNSDumpster",
+        "Use assetfinder with passive sources",
+        "Query Wayback Machine for historical URLs",
+        "Find old JavaScript files with deprecated endpoints",
+        "Search for leaked credentials in historical data",
+        "Search GitHub for leaked API keys and tokens",
+        "Check GitHub Gists for exposed credentials",
+        "Search Google Dorks for sensitive information",
+        "Check for exposed .env files, config backups",
+        "Identify cloud storage buckets (S3, GCS, Azure)",
+        "Query Dehashed for breached credentials"
+    ]},
+    { id: "phase3", title: "Active Reconnaissance", short: "Active Recon", items: [
+        "Resolve all enumerated subdomains to IP addresses",
+        "Identify wildcard DNS responses and filter",
+        "Group subdomains by IP for infrastructure mapping",
+        "Identify CDN-protected vs. direct-origin IPs",
+        "Check for DNS misconfigurations (CNAME chains)",
+        "Test for DNS zone transfer vulnerabilities",
+        "Probe all resolved subdomains for HTTP/HTTPS",
+        "Follow redirects and document redirect chains",
+        "Extract response titles and server headers",
+        "Detect WAF presence and type",
+        "Identify technologies from response headers",
+        "Check for default/error pages",
+        "Test for host header injection",
+        "Document response codes and body sizes",
+        "Check for CORS headers and misconfigurations",
+        "Detect HSTS and security headers",
+        "Scan top 1000 ports on all unique IPs",
+        "Scan full port range on high-value targets",
+        "Identify service versions and banners",
+        "Detect operating system fingerprints",
+        "Check for default credentials on services",
+        "Test for SSL/TLS certificate issues",
+        "Capture screenshots of all accessible web services",
+        "Identify login pages and admin panels",
+        "Spot exposed dashboards or monitoring tools",
+        "Find error pages revealing stack traces",
+        "Identify cloud console exposure"
+    ]},
+    { id: "phase4", title: "Content Discovery", short: "Content Discovery", items: [
+        "Crawl all identified subdomains for linked content",
+        "Extract all URLs from page source and JavaScript",
+        "Identify API endpoints from network traffic",
+        "Find hidden parameters in URLs",
+        "Discover sitemap.xml and robots.txt entries",
+        "Identify WebSocket connections",
+        "Discover GraphQL endpoints from JS files",
+        "Find OpenAPI/Swagger specification files",
+        "Download and analyze all JavaScript files",
+        "Extract API endpoints from JS source code",
+        "Search for hardcoded API keys and tokens",
+        "Find JWT secrets and encryption keys",
+        "Identify internal IP addresses and domains",
+        "Find commented-out code and debug functions",
+        "Search for credentials in JS bundles",
+        "Brute-force common directory names",
+        "Search for backup files (.bak, .old, .zip, .sql)",
+        "Find config files (.env, .ini, .conf)",
+        "Search for exposed log files",
+        "Find admin panels and management interfaces",
+        "Discover API documentation directories",
+        "Search for .git, .svn, .hg version control",
+        "Find database dumps and exports",
+        "Discover hidden GET/POST parameters",
+        "Fuzz for parameter pollution opportunities",
+        "Test for Mass Assignment vulnerabilities",
+        "Identify file path parameters for LFI/RFI"
+    ]},
+    { id: "phase5", title: "Technology Analysis", short: "Tech Analysis", items: [
+        "Identify web server software and version",
+        "Detect server-side language (PHP, ASP.NET, Java, etc.)",
+        "Identify frontend frameworks (React, Angular, Vue)",
+        "Detect CMS (WordPress, Drupal, Joomla)",
+        "Identify e-commerce platforms",
+        "Detect web application firewalls",
+        "Identify CDNs and caching layers",
+        "Identify authentication providers",
+        "Detect payment processors and integrations",
+        "Identify database types from error messages",
+        "Detect cloud providers and services",
+        "Search for known CVEs in identified technologies",
+        "Check Exploit-DB for public exploits",
+        "Research version-specific vulnerabilities",
+        "Identify default configurations and misconfigurations",
+        "Analyze security headers configuration",
+        "Check CSP policy for bypass opportunities",
+        "Analyze CORS configuration",
+        "Check cookie flags (HttpOnly, Secure, SameSite)",
+        "Analyze SSL/TLS configuration and certificate"
+    ]},
+    { id: "phase6", title: "Authentication Testing", short: "Auth Testing", items: [
+        "Test for duplicate account creation (race condition)",
+        "Check email verification bypass techniques",
+        "Test for username/email enumeration during signup",
+        "Test input validation on registration fields",
+        "Test for brute force protection mechanisms",
+        "Check for credential stuffing detection",
+        "Test account lockout policies",
+        "Check for verbose error messages leaking info",
+        "Test session token generation entropy",
+        "Test for session fixation vulnerabilities",
+        "Test concurrent session handling",
+        "Test SameSite cookie attribute enforcement",
+        "Check for JWT token security (alg none, weak secret)",
+        "Test for JSON Web Key header injection",
+        "Verify token refresh mechanism security",
+        "Test for MFA bypass on login",
+        "Test for email enumeration in password reset",
+        "Check for host header poisoning in reset links",
+        "Test for brute force of reset token codes",
+        "Check reset token entropy and predictability",
+        "Test for 2FA bypass via response manipulation",
+        "Test for OTP code reuse",
+        "Test for backup code brute force",
+        "Test for SIM swap protection (SMS 2FA)"
+    ]},
+    { id: "phase7", title: "Input Validation Testing", short: "Input Validation", items: [
+        "Test all URL parameters for reflected XSS",
+        "Test search forms and input fields for XSS",
+        "Check for filter bypass with encoding variations",
+        "Test for DOM-based XSS via URL fragments",
+        "Test for stored XSS in profile fields",
+        "Test for stored XSS in comment/forum areas",
+        "Analyze JavaScript for dangerous DOM sinks",
+        "Test for innerHTML assignment from user input",
+        "Test for postMessage handling vulnerabilities",
+        "Test all GET/POST parameters with SQL payloads",
+        "Test for UNION-based SQL injection",
+        "Test for error-based SQL injection",
+        "Test for boolean-based blind SQLi",
+        "Test for time-based blind SQLi",
+        "Check for second-order SQL injection",
+        "Test MongoDB injection in JSON parameters",
+        "Test for OS command injection in parameters",
+        "Test for shell command chaining (;, &&, ||, |)",
+        "Test for template injection (SSTI)",
+        "Test for XML external entity (XXE)",
+        "Test for blind XXE with out-of-band data",
+        "Test for CSV injection (formula injection)",
+        "Test for Host Header injection",
+        "Test for CRLF injection",
+        "Test for Prototype Pollution"
+    ]},
+    { id: "phase8", title: "Business Logic Testing", short: "Business Logic", items: [
+        "Test for horizontal privilege escalation",
+        "Test for vertical privilege escalation",
+        "Check for insecure direct object references (IDOR)",
+        "Test for parameter tampering to access other accounts",
+        "Check for missing authorization checks",
+        "Test for JWT claim manipulation (role, admin)",
+        "Test for price manipulation in cart/checkout",
+        "Check for negative quantity handling",
+        "Test for discount code abuse",
+        "Test for coupon stacking vulnerability",
+        "Check for race condition in payment processing",
+        "Test for TOCTOU in balance transfers",
+        "Check for race condition in coupon redemption",
+        "Test for race in limit-based actions",
+        "Test for multi-step process bypass",
+        "Check for step order manipulation",
+        "Test for approval workflow bypass",
+        "Test for integer overflow/underflow",
+        "Check for date/time manipulation",
+        "Test for Unicode abuse (homograph attacks)"
+    ]},
+    { id: "phase9", title: "API & GraphQL Testing", short: "API Testing", items: [
+        "Identify all API endpoints and document them",
+        "Test for unauthorized access to endpoints",
+        "Check for broken object-level authorization (BOLA)",
+        "Test for broken function-level authorization",
+        "Check for excessive data exposure in responses",
+        "Test for injection vulnerabilities in API parameters",
+        "Test for authentication bypass in APIs",
+        "Check for JWT token vulnerabilities",
+        "Test for API key enumeration or brute force",
+        "Discover GraphQL endpoints",
+        "Enable introspection query and map schema",
+        "Test for query depth limit bypass",
+        "Check for SQL injection via GraphQL arguments",
+        "Test for BOLA via GraphQL nested queries",
+        "Check for GraphQL batch query attack",
+        "Test for Denial of Service via expensive queries",
+        "Discover WebSocket endpoints",
+        "Test for cross-site WebSocket hijacking",
+        "Test for authentication on WebSocket connections"
+    ]},
+    { id: "phase10", title: "File Upload Testing", short: "File Upload", items: [
+        "Test for extension blacklist bypass",
+        "Check for extension whitelist bypass (double ext)",
+        "Test for MIME type validation bypass",
+        "Check for Content-Type header manipulation",
+        "Test for magic bytes/file signature bypass",
+        "Test for path traversal in filename",
+        "Test for Apache .htaccess upload for RCE",
+        "Test for SVG upload leading to XSS or XXE",
+        "Check for HTML/JS upload leading to XSS",
+        "Test for CSV upload leading to formula injection",
+        "Test for ZIP upload leading to path traversal",
+        "Check for image with embedded PHP",
+        "Test for image processing vulnerabilities (ImageTragick)",
+        "Check for office document macro execution",
+        "Check for direct file access after upload",
+        "Test for S3 bucket access to uploaded files",
+        "Test for path disclosure in upload response",
+        "Check for XSS via uploaded file serving"
+    ]},
+    { id: "phase11", title: "Client-Side Testing", short: "Client-Side", items: [
+        "Identify state-changing actions in the application",
+        "Test for missing CSRF tokens on sensitive actions",
+        "Check for CSRF token validation bypass",
+        "Test for token reuse across sessions",
+        "Check for SameSite cookie bypass",
+        "Check for X-Frame-Options header absence",
+        "Test for X-Frame-Options bypass",
+        "Check for CSP frame-ancestors directive",
+        "Test for frame-ancestors bypass via DOM clobbering",
+        "Check for overly permissive Access-Control-Allow-Origin",
+        "Test for null origin reflection",
+        "Check for CORS on sensitive endpoints",
+        "Analyze CSP header for bypass opportunities",
+        "Check for unsafe-inline / unsafe-eval in CSP",
+        "Check for sensitive data in localStorage/sessionStorage",
+        "Test for postMessage vulnerabilities",
+        "Check for WebRTC IP leak",
+        "Check for reverse tabnabbing"
+    ]},
+    { id: "phase12", title: "Infrastructure Testing", short: "Infrastructure", items: [
+        "Test for AWS metadata service access (IMDSv1)",
+        "Check for AWS S3 bucket misconfigurations",
+        "Test for Azure metadata service access",
+        "Check for GCP metadata service access",
+        "Test for cloud storage bucket enumeration",
+        "Identify dangling CNAME records",
+        "Check for expired/deleted cloud resources",
+        "Test for GitHub Pages subdomain takeover",
+        "Check for Heroku subdomain takeover",
+        "Test for AWS CloudFront takeover",
+        "Test for weak SSL/TLS protocols",
+        "Check for weak cipher suites",
+        "Test for certificate expiration",
+        "Check for HSTS header absence",
+        "Check for Heartbleed vulnerability",
+        "Test for exposed Docker API",
+        "Check for Kubernetes API server exposure",
+        "Check for directory listing enabled",
+        "Check for exposed configuration files",
+        "Test for debug mode enabled",
+        "Check for unnecessary HTTP methods",
+        "Check for missing security headers"
+    ]},
+    { id: "phase13", title: "Report Writing", short: "Report Writing", items: [
+        "Write clear executive summary",
+        "Include vulnerability title and classification",
+        "Provide CVSS score and severity rating",
+        "Write detailed description of the vulnerability",
+        "Include business impact assessment",
+        "Provide affected URL(s) and parameters",
+        "Write step-by-step reproduction instructions",
+        "Include proof-of-concept code or requests",
+        "Provide screenshots or video recordings",
+        "Suggest remediation and mitigation steps",
+        "Include references to OWASP/CWE/CVE",
+        "Mention testing date and timeframe",
+        "Create minimal, reproducible PoC",
+        "Use curl commands for HTTP-based vulnerabilities",
+        "Test PoC on multiple environments if possible"
+    ]},
+    { id: "phase14", title: "Severity & Impact Assessment", short: "Severity", items: [
+        "Assess CVSS v3.1 Attack Vector (AV: N/A/L/P)",
+        "Assess Attack Complexity (AC: L/H)",
+        "Assess Privileges Required (PR: N/L/H)",
+        "Assess User Interaction (UI: N/R)",
+        "Assess Scope (S: U/C)",
+        "Assess Confidentiality impact (C: N/L/H)",
+        "Assess Integrity impact (I: N/L/H)",
+        "Assess Availability impact (A: N/L/H)",
+        "Evaluate affected user count",
+        "Determine type of accessible data (PII, financial, etc.)",
+        "Evaluate exploitability (public exploit vs. custom)",
+        "Check for compliance implications (GDPR, PCI)",
+        "Evaluate chainability with other vulnerabilities",
+        "Document real-world attack scenarios",
+        "Assign final severity rating (P1-P5)",
+        "Follow program disclosure timeline",
+        "Coordinate disclosure with vendor",
+        "Obtain written permission before public disclosure"
+    ]}
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+    checked: {},   // { "phaseId-itemIndex": true }
+    target: "",
+    findings: []   // [{ phaseId, title, severity, detail, timestamp }]
+};
+
+function getDefaultState() {
+    const s = { checked: {}, target: "", findings: [] };
+    PHASES.forEach(p => { s.checked[p.id] = {}; });
+    return s;
+}
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem("bbchecklist_state");
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            state.checked = parsed.checked || {};
+            state.target = parsed.target || "";
+            state.findings = parsed.findings || [];
+            // Ensure all phase keys exist
+            PHASES.forEach(p => {
+                if (!state.checked[p.id]) state.checked[p.id] = {};
+            });
+        } else {
+            state = getDefaultState();
+        }
+    } catch(e) {
+        state = getDefaultState();
+    }
+}
+
+function saveState() {
+    localStorage.setItem("bbchecklist_state", JSON.stringify({
+        checked: state.checked,
+        target: state.target,
+        findings: state.findings
+    }));
+    document.getElementById("lastSaved").textContent = "Saved: " + new Date().toLocaleTimeString();
+}
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+let activePhase = 0;
+
+function renderSidebar() {
+    const nav = document.getElementById("phaseNav");
+    nav.innerHTML = "";
+    PHASES.forEach((p, idx) => {
+        const total = p.items.length;
+        const done = countDoneInPhase(p.id);
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        let dotClass = "empty";
+        if (done === total && total > 0) dotClass = "done";
+        else if (done > 0) dotClass = "partial";
+
+        const a = document.createElement("a");
+        a.href = "#";
+        a.className = idx === activePhase ? "active" : "";
+        a.innerHTML = `
+            <span class="nav-dot ${dotClass}"></span>
+            <span>${p.short}</span>
+            <span class="nav-pct">${pct}%</span>
+        `;
+        a.addEventListener("click", (e) => {
+            e.preventDefault();
+            activePhase = idx;
+            renderAll();
+        });
+        nav.appendChild(a);
+    });
+}
+
+function renderPhaseContent() {
+    const p = PHASES[activePhase];
+    const container = document.getElementById("phaseContent");
+    const total = p.items.length;
+    const done = countDoneInPhase(p.id);
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    let html = `
+        <div class="section-header">
+            <div>
+                <h2>Phase ${activePhase + 1}: ${p.title}</h2>
+                <div class="phase-meta">${done} / ${total} items completed · ${pct}%</div>
+            </div>
+            <button class="btn btn-sm btn-outline" onclick="addFindingForPhase('${p.id}')">+ Add Finding</button>
+        </div>
+        <div class="section-progress-bar">
+            <div class="fill" style="width:${pct}%"></div>
+        </div>
+        <div style="margin-top:16px;">
+    `;
+
+    p.items.forEach((item, idx) => {
+        const key = `${p.id}-${idx}`;
+        const checked = state.checked[p.id] && state.checked[p.id][idx] ? true : false;
+        // Extract optional tool hint
+        const parts = item.split(" (Tool: ");
+        const text = parts[0];
+        const tool = parts[1] ? parts[1].replace(")", "") : "";
+        html += `
+            <div class="checklist-item ${checked ? 'checked' : ''}">
+                <input type="checkbox" data-phase="${p.id}" data-idx="${idx}" ${checked ? 'checked' : ''} />
+                <div class="item-text">
+                    ${text}
+                    ${tool ? `<span class="item-tools">🔧 ${tool}</span>` : ""}
+                </div>
+            </div>
+        `;
+    });
+
+    html += `</div>`;
+
+    // Findings for this phase
+    const phaseFindings = state.findings.filter(f => f.phaseId === p.id);
+    html += `
+        <div class="findings-area">
+            <h3>📝 Findings <span class="count">(${phaseFindings.length})</span></h3>
+            <div id="findingsList">
+    `;
+
+    if (phaseFindings.length === 0) {
+        html += `<p style="color:var(--text-dim);font-size:13px;">No findings recorded for this phase yet.</p>`;
+    } else {
+        phaseFindings.forEach((f, fi) => {
+            const sevClass = f.severity ? `sev-${f.severity.toLowerCase()}` : "sev-info";
+            html += `
+                <div class="finding-card">
+                    <button class="finding-del" onclick="deleteFinding(${fi})" title="Delete finding">✕</button>
+                    <div class="finding-header">
+                        <span class="finding-title">${escHtml(f.title)}</span>
+                        <span class="finding-severity ${sevClass}">${escHtml(f.severity || 'Info')}</span>
+                    </div>
+                    <div class="finding-detail">${escHtml(f.detail || 'No details')}</div>
+                    <div class="finding-meta">${new Date(f.timestamp).toLocaleString()} · Phase ${activePhase + 1}</div>
+                </div>
+            `;
+        });
+    }
+    html += `</div></div>`;
+
+    container.innerHTML = html;
+
+    // Bind checkbox events
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', function() {
+            const phaseId = this.dataset.phase;
+            const idx = parseInt(this.dataset.idx);
+            if (!state.checked[phaseId]) state.checked[phaseId] = {};
+            if (this.checked) {
+                state.checked[phaseId][idx] = true;
+            } else {
+                delete state.checked[phaseId][idx];
+            }
+            saveState();
+            renderAll();
+        });
+    });
+}
+
+function renderStats() {
+    let totalItems = 0, totalDone = 0, phasesDone = 0;
+    PHASES.forEach(p => {
+        const t = p.items.length;
+        totalItems += t;
+        const d = countDoneInPhase(p.id);
+        totalDone += d;
+        if (d === t && t > 0) phasesDone++;
+    });
+    const pct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
+
+    document.getElementById("statTotal").textContent = totalItems;
+    document.getElementById("statDone").textContent = totalDone;
+    document.getElementById("statPct").textContent = pct + "%";
+    document.getElementById("statFindings").textContent = state.findings.length;
+    document.getElementById("statPhasesDone").textContent = phasesDone + "/" + PHASES.length;
+}
+
+function renderTarget() {
+    const el = document.getElementById("targetDisplay");
+    if (el) el.textContent = state.target || "None set";
+}
+
+function renderAll() {
+    renderSidebar();
+    renderPhaseContent();
+    renderStats();
+    renderTarget();
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function countDoneInPhase(phaseId) {
+    let count = 0;
+    if (state.checked[phaseId]) {
+        count = Object.keys(state.checked[phaseId]).length;
+    }
+    return count;
+}
+
+function escHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function showTargetModal() {
+    document.getElementById("targetModal").classList.remove("hidden");
+    document.getElementById("targetInput").value = state.target || "";
+}
+
+function closeTargetModal() {
+    document.getElementById("targetModal").classList.add("hidden");
+}
+
+function setTarget() {
+    const val = document.getElementById("targetInput").value.trim();
+    state.target = val || "None set";
+    saveState();
+    closeTargetModal();
+    renderAll();
+}
+
+function showResetModal() {
+    document.getElementById("resetModal").classList.remove("hidden");
+}
+
+function closeResetModal() {
+    document.getElementById("resetModal").classList.add("hidden");
+}
+
+function resetAll() {
+    state = getDefaultState();
+    state.target = "";
+    state.findings = [];
+    saveState();
+    closeResetModal();
+    renderAll();
+}
+
+function addFindingForPhase(phaseId) {
+    const title = prompt("Finding title:");
+    if (!title || !title.trim()) return;
+    const severity = prompt("Severity (Critical/High/Medium/Low/Info):") || "Info";
+    const detail = prompt("Description / details:") || "";
+    state.findings.push({
+        phaseId: phaseId,
+        title: title.trim(),
+        severity: severity.trim(),
+        detail: detail.trim(),
+        timestamp: Date.now()
+    });
+    saveState();
+    renderAll();
+}
+
+function deleteFinding(idx) {
+    // idx is the index within ALL findings; but we show per-phase.
+    // We need the global index. Let's use a smarter approach:
+    // We'll delete by timestamp matching from the current phase findings.
+    // Actually, simpler: ask which one to delete via a small prompt enhancement.
+    // Better: pass the global index from rendering.
+}
+
+// Redo: deleteFinding uses global index
+function deleteFinding(globalIdx) {
+    if (globalIdx >= 0 && globalIdx < state.findings.length) {
+        if (confirm(`Delete finding "${state.findings[globalIdx].title}"?`)) {
+            state.findings.splice(globalIdx, 1);
+            saveState();
+            renderAll();
+        }
+    }
+}
+
+// We need to render findings with global index. Let's rebuild renderPhaseContent to pass global index.
+// Overwrite the function with a corrected version that uses global indices.
+
+const originalRender = renderPhaseContent;
+renderPhaseContent = function() {
+    const p = PHASES[activePhase];
+    const container = document.getElementById("phaseContent");
+    const total = p.items.length;
+    const done = countDoneInPhase(p.id);
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    let html = `
+        <div class="section-header">
+            <div>
+                <h2>Phase ${activePhase + 1}: ${p.title}</h2>
+                <div class="phase-meta">${done} / ${total} items completed · ${pct}%</div>
+            </div>
+            <button class="btn btn-sm btn-outline" onclick="addFindingForPhase('${p.id}')">+ Add Finding</button>
+        </div>
+        <div class="section-progress-bar">
+            <div class="fill" style="width:${pct}%"></div>
+        </div>
+        <div style="margin-top:16px;">
+    `;
+
+    p.items.forEach((item, idx) => {
+        const key = `${p.id}-${idx}`;
+        const checked = state.checked[p.id] && state.checked[p.id][idx] ? true : false;
+        const text = item;
+        html += `
+            <div class="checklist-item ${checked ? 'checked' : ''}">
+                <input type="checkbox" data-phase="${p.id}" data-idx="${idx}" ${checked ? 'checked' : ''} />
+                <div class="item-text">${escHtml(text)}</div>
+            </div>
+        `;
+    });
+
+    html += `</div>`;
+
+    // Findings for this phase — WITH GLOBAL INDEX
+    const phaseFindings = state.findings.map((f, gi) => ({ ...f, globalIdx: gi })).filter(f => f.phaseId === p.id);
+    html += `
+        <div class="findings-area">
+            <h3>📝 Findings <span class="count">(${phaseFindings.length})</span></h3>
+            <div id="findingsList">
+    `;
+
+    if (phaseFindings.length === 0) {
+        html += `<p style="color:var(--text-dim);font-size:13px;">No findings recorded for this phase yet.</p>`;
+    } else {
+        phaseFindings.forEach(f => {
+            const sevClass = f.severity ? `sev-${f.severity.toLowerCase()}` : "sev-info";
+            html += `
+                <div class="finding-card">
+                    <button class="finding-del" onclick="deleteFinding(${f.globalIdx})" title="Delete finding">✕</button>
+                    <div class="finding-header">
+                        <span class="finding-title">${escHtml(f.title)}</span>
+                        <span class="finding-severity ${sevClass}">${escHtml(f.severity || 'Info')}</span>
+                    </div>
+                    <div class="finding-detail">${escHtml(f.detail || 'No details')}</div>
+                    <div class="finding-meta">${new Date(f.timestamp).toLocaleString()}</div>
+                </div>
+            `;
+        });
+    }
+    html += `</div></div>`;
+
+    container.innerHTML = html;
+
+    // Bind checkbox events
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', function() {
+            const phaseId = this.dataset.phase;
+            const idx = parseInt(this.dataset.idx);
+            if (!state.checked[phaseId]) state.checked[phaseId] = {};
+            if (this.checked) {
+                state.checked[phaseId][idx] = true;
+            } else {
+                delete state.checked[phaseId][idx];
+            }
+            saveState();
+            renderAll();
+        });
+    });
+};
+
+// ============================================================
+// INIT
+// ============================================================
+loadState();
+// If no findings array, init
+if (!Array.isArray(state.findings)) state.findings = [];
+renderAll();
+</script>
+
+</body>
+</html>
